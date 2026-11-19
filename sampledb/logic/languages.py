@@ -47,6 +47,14 @@ class Language:
         )
 
 
+def clear_cache() -> None:
+    get_languages.clear_cache()
+    get_language.clear_cache()
+    get_language_by_lang_code.clear_cache()
+    get_user_language.clear_cache()
+    get_language_codes.clear_cache()
+
+
 def create_language(
         *,
         names: typing.Dict[str, str],
@@ -76,6 +84,8 @@ def create_language(
     :raise errors.LanguageDoesNotExistError: if the language name contains a
         translation for an unknown language code
     """
+    clear_cache()
+
     if models.Language.query.filter_by(lang_code=lang_code).first() is not None:
         raise errors.LanguageAlreadyExistsError()
 
@@ -134,6 +144,7 @@ def update_language(
         translation for an unknown language code or the language itself does
         not exist
     """
+    clear_cache()
 
     all_language_codes = {
         language.lang_code
@@ -166,6 +177,7 @@ def update_language(
     db.session.commit()
 
 
+@cache_per_request()
 def get_languages(
         only_enabled_for_input: bool = False
 ) -> typing.List[Language]:
@@ -187,6 +199,7 @@ def get_languages(
     ]
 
 
+@cache_per_request()
 def get_language(language_id: int) -> Language:
     """
     Returns the language with the given language ID.
@@ -201,6 +214,7 @@ def get_language(language_id: int) -> Language:
     return Language.from_database(language)
 
 
+@cache_per_request()
 def get_language_by_lang_code(lang_code: str) -> Language:
     """
     Returns the language with the given lang_code.
@@ -283,6 +297,7 @@ def filter_translations(
     return filtered_translations
 
 
+@cache_per_request()
 def get_language_codes(
         only_enabled_for_input: bool = False,
         only_enabled_for_user_interface: bool = False
