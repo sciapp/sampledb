@@ -1326,5 +1326,6 @@ function updateRecipeState (clone) {
   }).addClass('selectpicker').selectpicker();
   recipeDiv.children('button.input-group-button-for-selectpicker').first().on('click', function () {
     applyRecipe(idPrefix, recipes, isTable);
+    recipeDiv.trigger('sampledb:recipe-applied');
   });
 }

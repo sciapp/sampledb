@@ -23,6 +23,7 @@ Currently in development.
 - Added instrument log templates
 - Minor fixes and improvements
 - Added import of eln previews
+- Added batch name preview
 
 
 Version 0.33.2
