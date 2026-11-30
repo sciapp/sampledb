@@ -1715,7 +1715,7 @@ class VersionedJSONSerializableObjectTables:
         )
 
         objects = connection.execute(select_statement).fetchall()
-        return [Object(*obj) for obj in objects]
+        return [Object(*obj) for obj in objects]  # type: ignore
 
     @_use_transaction
     def create_conflicting_federated_object(
@@ -1836,7 +1836,7 @@ class VersionedJSONSerializableObjectTables:
         if not result:
             return None
 
-        return FederatedObject(*result)
+        return FederatedObject(*result)  # type: ignore
 
     @_use_transaction
     def get_first_conflicting_object_version_by_conflict(
@@ -1890,7 +1890,7 @@ class VersionedJSONSerializableObjectTables:
         if not result:
             return None
 
-        return FederatedObject(*result)
+        return FederatedObject(*result)  # type: ignore
 
     @_use_transaction
     def update_conflicting_federated_object(
@@ -1952,7 +1952,7 @@ class VersionedJSONSerializableObjectTables:
 
         if not object_data:
             return None
-        current_object = FederatedObject(*object_data[0])
+        current_object = FederatedObject(*object_data[0])  # type: ignore
 
         previous_subversion_id = connection.execute(
             db.select(
