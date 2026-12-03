@@ -68,6 +68,15 @@
           </div>
         </div>
       {% endif %}
+      <template id="batch-name-preview">
+        <div class="batch-name-preview muted" hidden>
+          <strong>{{ _('Preview') }}:</strong>
+          <span class="batch-name-preview-first"></span>
+          <span class="batch-name-preview-last" hidden>
+            <span class="batch-name-preview-separator">→</span><span class="batch-name-preview-last-value"></span>
+          </span>
+        </div>
+      </template>
     {% endif %}
     {% set id_prefix_root = "object" %}
     {% set property_path = () %}
