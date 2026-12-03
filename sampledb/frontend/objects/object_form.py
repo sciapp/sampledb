@@ -62,13 +62,6 @@ def show_object_form(
             flask.flash(_('Creating objects with this action has been disabled.'), 'error')
             return flask.redirect(flask.url_for('.action', action_id=action.id))
 
-    template_arguments: typing.Dict[str, typing.Any] = {
-        'ENGLISH': get_language(Language.ENGLISH),
-        'get_component': get_component,
-        'get_object_if_current_user_has_read_permissions': get_object_if_current_user_has_read_permissions,
-        'template_mode': 'form',
-    }
-
     errors: typing.Dict[str, str] = {}
     form = ObjectForm()
     if flask.request.method != 'GET' and form.validate_on_submit():
@@ -77,10 +70,32 @@ def show_object_form(
     else:
         raw_form_data = {}
         form_data = {}
-    template_arguments.update({
+
+    if object is None and 'preview_batch_suffixes' in flask.request.form:
+        # Use the same schema as the creation form, including when copying an older object.
+        schema = previous_object.schema if previous_object is not None and not should_upgrade_schema else action.schema
+        if 'preview_batch_suffixes' not in form_data or not schema or not schema.get('batch'):
+            return flask.abort(400)
+        numbers = _parse_batch_numbers(form_data, errors)
+        if numbers is None:
+            return flask.abort(400)
+        last_number = numbers[-1]
+        try:
+            suffix_format = _get_batch_suffix_format(schema, numbers[0])[0]
+            endpoints = (numbers[0], last_number) if len(numbers) > 1 else (last_number,)
+            suffixes = [suffix_format.format(number) for number in endpoints]
+        except (ValueError, KeyError, OverflowError, IndexError, AttributeError, TypeError):
+            suffixes = []
+        return flask.jsonify({'last_number': str(last_number), 'suffixes': suffixes})
+
+    template_arguments: typing.Dict[str, typing.Any] = {
+        'ENGLISH': get_language(Language.ENGLISH),
+        'get_component': get_component,
+        'get_object_if_current_user_has_read_permissions': get_object_if_current_user_has_read_permissions,
+        'template_mode': 'form',
         'errors': errors,
         'form': form,
-    })
+    }
 
     template_arguments.update({
         'previous_schema': None,
@@ -423,33 +438,19 @@ def _parse_permissions_ids(
     return None, None, None
 
 
-def _handle_batch_names(
-        schema: typing.Dict[str, typing.Any],
+def _parse_batch_numbers(
         form_data: typing.Dict[str, typing.Any],
-        raw_form_data: typing.Dict[str, typing.List[typing.Any]],
         errors: typing.Dict[str, str]
-) -> typing.Optional[typing.List[typing.Dict[str, str]]]:
-    """
-    Generate object names for a batch.
-
-    :param schema: the object schema
-    :param form_data: the filtered form data, to read values from
-    :param raw_form_data: the raw form data, to write the example name into
-    :param errors: an error dict, to write errors to
-    :return: the batch names as a list of multi-language dicts, or None
-    """
-    if not schema.get('batch', False) or 'input_num_batch_objects' not in form_data:
-        return None
-
+) -> typing.Optional[range]:
     # parse the number of objects in the batch
     try:
         # the form allows notations like '1.2e1' for '12', however Python can only parse these as floats
-        num_objects_in_batch_float = float(form_data['input_num_batch_objects'])
+        num_objects_in_batch_float = float(form_data.get('input_num_batch_objects', ''))
         if num_objects_in_batch_float == int(num_objects_in_batch_float):
             num_objects_in_batch = int(num_objects_in_batch_float)
         else:
             num_objects_in_batch = None
-    except ValueError:
+    except (ValueError, OverflowError):
         num_objects_in_batch = None
     if num_objects_in_batch is not None:
         form_data['input_num_batch_objects'] = str(num_objects_in_batch)
@@ -462,18 +463,24 @@ def _handle_batch_names(
     # parse the first number
     try:
         # the form allows notations like '1.2e1' for '12', however Python can only parse these as floats
-        first_number_float = float(form_data['input_first_number_batch'])
+        first_number_float = float(form_data.get('input_first_number_batch', ''))
         if first_number_float == int(first_number_float):
             first_number = int(first_number_float)
         else:
             first_number = None
-    except ValueError:
+    except (ValueError, OverflowError):
         first_number = None
     if first_number is None:
         errors['input_first_number_batch'] = _('The first number must be an integer.')
         return None
     form_data['input_first_number_batch'] = str(first_number)
+    return range(first_number, first_number + num_objects_in_batch)
 
+
+def _get_batch_suffix_format(
+        schema: typing.Dict[str, typing.Any],
+        first_number: int
+) -> typing.Tuple[str, str]:
     # The object name might need the batch number to match the pattern
     name_suffix_format = schema.get('batch_name_format', '{:d}')
     try:
@@ -481,27 +488,38 @@ def _handle_batch_names(
     except (ValueError, KeyError):
         name_suffix_format = '{:d}'
         example_name_suffix = ''
+    return name_suffix_format, example_name_suffix
+
+
+def _handle_batch_names(
+        schema: typing.Dict[str, typing.Any],
+        form_data: typing.Dict[str, typing.Any],
+        raw_form_data: typing.Dict[str, typing.List[typing.Any]],
+        errors: typing.Dict[str, str]
+) -> typing.Optional[typing.List[typing.Dict[str, str]]]:
+    """Generate translated batch names and prepare the example name for form validation."""
+    if not schema.get('batch', False) or 'input_num_batch_objects' not in form_data:
+        return None
+    numbers = _parse_batch_numbers(form_data, errors)
+    if numbers is None:
+        return None
+    name_suffix_format, example_name_suffix = _get_batch_suffix_format(schema, numbers[0])
     if 'object__name__text' in form_data:
         batch_base_name = {'en': form_data['object__name__text']}
         raw_form_data['object__name__text'] = [batch_base_name['en'] + example_name_suffix]
     else:
-        enabled_languages_raw: typing.Union[str, typing.List[str]] = form_data.get('object__name__text_languages', [])
-        if isinstance(enabled_languages_raw, str):
-            enabled_languages = [enabled_languages_raw]
-        else:
-            enabled_languages = enabled_languages_raw
-        if 'en' not in enabled_languages:
-            enabled_languages.append('en')
+        enabled_languages = list(dict.fromkeys([*raw_form_data.get('object__name__text_languages', []), 'en']))
+        form_data['object__name__text_languages'] = enabled_languages
         batch_base_name = {}
         for language_code in enabled_languages:
             batch_base_name[language_code] = form_data.get('object__name__text_' + language_code, '')
             raw_form_data['object__name__text_' + language_code] = [batch_base_name[language_code] + example_name_suffix]
     return [
         {
-            language_code: batch_base_name_str + (name_suffix_format.format(i) if name_suffix_format else '')
+            language_code: batch_base_name_str + suffix
             for language_code, batch_base_name_str in batch_base_name.items()
         }
-        for i in range(first_number, first_number + num_objects_in_batch)
+        for suffix in (name_suffix_format.format(number) for number in numbers)
     ]
 
 

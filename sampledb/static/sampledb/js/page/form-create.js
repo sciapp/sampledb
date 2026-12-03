@@ -1,37 +1,102 @@
 'use strict';
 /* eslint-env jquery */
 
-$(function () {
-  const first = $('[name="input_first_number_batch"]');
-  const last = $('[name="input_last_number_batch"]');
-  const count = $('[name="input_num_batch_objects"]');
-  function updateLastNumber () {
-    const firstnum = Number(first.val());
-    const countnum = Number(count.val());
-    let err = false;
-    if (Number.isInteger(firstnum) && first.val() !== '') {
-      first.parent().removeClass('has-error');
-    } else {
-      first.parent().addClass('has-error');
-      err = true;
-    }
-    if (Number.isInteger(countnum) && count.val() !== '' && countnum > 0) {
-      count.parent().removeClass('has-error');
-    } else {
-      count.parent().addClass('has-error');
-      err = true;
-    }
-    if (err) {
-      last.val();
-    } else {
-      last.val(firstnum + countnum - 1);
+function setupBatchNamePreview () {
+  const template = $('#batch-name-preview');
+  if (!template.length) {
+    return;
+  }
+  const form = template.closest('form');
+  const first = form.find('[name="input_first_number_batch"]');
+  const last = form.find('[name="input_last_number_batch"]');
+  const count = form.find('[name="input_num_batch_objects"]');
+  const nameFields = '[name="object__name__text"], [name^="object__name__text_"]';
+  const languageInput = form.find('[name="object__name__text_languages"]');
+  const previews = form.find(nameFields).not(languageInput).map(function () {
+    const field = $(this);
+    const inputGroup = field.closest('[data-sampledb-language-input-for], .bootstrap-select');
+    const preview = $(template[0].content.firstElementChild.cloneNode(true));
+    preview.insertAfter(inputGroup.length ? inputGroup : field);
+    const language = this.name === 'object__name__text' ? 'en' : this.name.slice('object__name__text_'.length);
+    preview.find('.batch-name-preview-first, .batch-name-preview-last-value').attr('lang', language);
+    return { field, language, preview };
+  }).get();
+  let suffixes = [];
+  let previousNumbers;
+  let timer;
+  let request;
+
+  function renderPreview () {
+    const languages = new Set(['en'].concat(languageInput.val() || []));
+    for (const { field, language, preview } of previews) {
+      const baseName = field.val() || '';
+      const names = languages.has(language) ? suffixes.map(suffix => baseName + suffix) : [];
+      preview.find('.batch-name-preview-first').text(names[0] || '');
+      preview.find('.batch-name-preview-last').prop('hidden', names.length < 2);
+      preview.find('.batch-name-preview-last-value').text(names[1] || '');
+      preview.prop('hidden', !names.some(Boolean));
     }
   }
-  first.on('change', updateLastNumber);
-  first.on('keyup', updateLastNumber);
-  count.on('change', updateLastNumber);
-  count.on('keyup', updateLastNumber);
-  updateLastNumber();
+
+  function updateNumbers () {
+    const firstValue = first.val();
+    const countValue = count.val();
+    const numbers = JSON.stringify([firstValue, countValue]);
+    if (numbers === previousNumbers) {
+      return;
+    }
+    previousNumbers = numbers;
+    clearTimeout(timer);
+    if (request) {
+      request.abort();
+    }
+    last.val('');
+    suffixes = [];
+    renderPreview();
+
+    const firstNumber = first[0].valueAsNumber;
+    const batchSize = count[0].valueAsNumber;
+    const validFirst = Number.isInteger(firstNumber);
+    const validCount = Number.isInteger(batchSize) && count[0].validity.valid;
+    first.parent().toggleClass('has-error', !validFirst);
+    count.parent().toggleClass('has-error', !validCount);
+    if (!validFirst || !validCount) {
+      return;
+    }
+
+    timer = setTimeout(function () {
+      request = $.ajax({
+        url: form.attr('action'),
+        method: 'POST',
+        dataType: 'json',
+        data: {
+          csrf_token: form.find('[name="csrf_token"]').val(),
+          preview_batch_suffixes: '1',
+          input_first_number_batch: firstValue,
+          input_num_batch_objects: countValue
+        }
+      }).done(function (response) {
+        last.val(response.last_number);
+        suffixes = response.suffixes;
+        renderPreview();
+      }).fail(function (_, status) {
+        if (status !== 'abort') {
+          previousNumbers = undefined;
+        }
+      }).always(function () {
+        request = null;
+      });
+    }, 200);
+  }
+
+  first.add(count).on('input change', updateNumbers);
+  form.on('input change changed.bs.select', nameFields, renderPreview);
+  form.on('sampledb:recipe-applied', renderPreview);
+  updateNumbers();
+}
+
+$(function () {
+  setupBatchNamePreview();
   $('form').on('submit', function () {
     const permissionsMethod = $('[name="permissions_method"]:checked').val();
     const permissionsHelpBlock = $('#permissionsHelpBlock');
