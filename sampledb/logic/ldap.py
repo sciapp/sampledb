@@ -54,14 +54,9 @@ def _get_user_dn_and_attributes(user_ldap_uid: str, attributes: typing.Sequence[
         # search if uid matches exactly one user, not more
         if len(reader) != 1:
             return None
-        user_attributes = [reader[0].entry_dn]
-        for attribute in attributes:
-            value = getattr(reader[0], attribute, None)
-            if value:
-                user_attributes.append(value[0])
-            else:
-                user_attributes.append(None)
-        return user_attributes
+        entry = reader[0]
+        values = (getattr(entry, attribute, None) for attribute in attributes)
+        return [entry.entry_dn] + [value[0] if value else None for value in values]
     except ldap3.core.exceptions.LDAPException:
         return None
 
