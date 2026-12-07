@@ -491,7 +491,7 @@ function updateObjectPickers () {
       $($x.data('sampledbEmptyHide')).hide();
     }
 
-    const data = $x.data('sampledbDefaultSelected');
+    const data = $x.attr('data-sampledb-default-selected');
     const defaultObjectID = getObjectIDFromObjectPickerText('#' + data);
     if (isSelectpicker && defaultObjectID !== null) {
       updateSelectpickerManualObjectIDOption($x, '#' + defaultObjectID);
@@ -501,7 +501,7 @@ function updateObjectPickers () {
       if (isSelectpicker) {
         $x.selectpicker('val', defaultObjectID !== null ? '' + defaultObjectID : data);
       } else {
-        if (data === -1) {
+        if (data === '-1') {
           $x.typeahead('val', $x.data('sampledbCurrentValueText'));
         } else {
           const defaultObject = objectsToAdd.find(function (object) {
