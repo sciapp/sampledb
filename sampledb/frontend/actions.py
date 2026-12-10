@@ -111,7 +111,7 @@ def actions() -> FlaskResponseT:
     action_type_id_str = flask.request.args.get('t', None)
     action_type = None
 
-    user_is_instrument_scientist = bool(get_user_instruments(flask_login.current_user.id, exclude_hidden=True))
+    user_is_instrument_scientist = bool(get_user_instruments(flask_login.current_user.id))
 
     action_type_id: typing.Optional[int]
     if action_type_id_str is not None:
@@ -333,7 +333,7 @@ def new_action() -> FlaskResponseT:
         instrument_id = None
     if instrument_id:
         try:
-            user_instrument_ids = get_user_instruments(flask_login.current_user.id, exclude_hidden=True)
+            user_instrument_ids = get_user_instruments(flask_login.current_user.id)
             if instrument_id in user_instrument_ids:
                 instrument = get_instrument(instrument_id)
                 if instrument.component_id is not None:
@@ -528,7 +528,7 @@ def show_action_form(
             action_form.instrument.choices = [('-1', '-')]
             action_form.instrument.data = '-1'
         else:
-            user_instrument_ids = get_user_instruments(flask_login.current_user.id, exclude_hidden=True)
+            user_instrument_ids = get_user_instruments(flask_login.current_user.id)
             for user_instrument_id in user_instrument_ids:
                 instrument_is_fed[str(user_instrument_id)] = get_instrument(user_instrument_id).component_id is not None
                 instrument_is_fav[str(user_instrument_id)] = user_instrument_id in user_favorite_instrument_ids
