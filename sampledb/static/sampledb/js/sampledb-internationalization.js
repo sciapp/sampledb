@@ -24,11 +24,11 @@ function setTranslationHandler (element) {
     const requiredInAllLanguages = input.data('requiredInAllLanguages') !== undefined;
 
     if ((requiredInAllLanguages || languageID === ENGLISH_ID) && translatedText.trim() === '' && emptyText) {
-      $(this).parent().addClass('has-error').next('.help-block').text(emptyText).css('color', 'red');
+      $(this).parent().addClass('has-error has-client-error').next('.help-block').text(emptyText).css('color', 'red');
     } else if (translatedText.length > maxLength) {
-      $(this).parent().addClass('has-error').next('.help-block').text(maxLengthText).css('color', 'red');
+      $(this).parent().addClass('has-error has-client-error').next('.help-block').text(maxLengthText).css('color', 'red');
     } else {
-      $(this).parent().removeClass('has-error').next('.help-block').text('');
+      $(this).parent().removeClass('has-error has-client-error').next('.help-block').text('');
     }
     window.translations.forEach(function (translation) {
       if (translation.language_id === languageID || translation.language_id === languageID.toString()) {

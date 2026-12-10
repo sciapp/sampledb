@@ -242,7 +242,7 @@
     {% endif %}
 
     {% if instrument_form.location.choices | length > 1 or instrument_form.location.data != '-1' %}
-      <div class="form-group {% if location_is_invalid %}has-error has-error-static{% endif %}">
+      <div class="form-group {% if location_is_invalid %}has-error{% endif %}">
         <label for="input-instrument-location" class="control-label">{{ _('Location')}}</label>
         {{ treepicker_select(instrument_form.location.all_choices, instrument_form.location.name, 'input-instrument-location', selected_values=[instrument_form.location.data or instrument_form.location.default], none_selected_text=_('No location selected')) }}
         {% if location_is_invalid %}

@@ -45,7 +45,7 @@ $(function () {
       return translation;
     });
     updateTranslationJSON();
-    return $(this).find('.has-error').length === $(this).find('.has-error.may-have-error').length;
+    return $(this).find('.has-client-error').length === 0;
   });
 
   const locationTypePicker = $('select#input-location-type');

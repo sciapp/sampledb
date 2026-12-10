@@ -39,11 +39,11 @@ $(function () {
         const categoryID = categoryElement.attr('data-category-id');
         const categoryTitle = categoryElement.find('input[type="text"]').val().trim();
         if (categoryTitle === '') {
-          categoryElement.parent().addClass('has-error').find('.help-block').html(window.getTemplateValue('translations.enter_category_title'));
+          categoryElement.parent().addClass('has-error has-client-error').find('.help-block').html(window.getTemplateValue('translations.enter_category_title'));
         } else if (categoryTitle.length > 100) {
-          categoryElement.parent().addClass('has-error').find('.help-block').html(window.getTemplateValue('translations.enter_shorter_category_title'));
+          categoryElement.parent().addClass('has-error has-client-error').find('.help-block').html(window.getTemplateValue('translations.enter_shorter_category_title'));
         } else {
-          categoryElement.parent().removeClass('has-error').find('.help-block').html('');
+          categoryElement.parent().removeClass('has-error has-client-error').find('.help-block').html('');
         }
         window.categories.forEach(function (category) {
           if (category.id === categoryID) {
@@ -110,13 +110,13 @@ $(function () {
         const templateTitle = templateElement.find('input[type="text"]').val().trim();
         const templateContent = window.template_mdes[templateID].value();
         if (templateTitle === '') {
-          templateElement.parent().addClass('has-error').find('.help-block').html(window.getTemplateValue('translations.enter_template_title'));
+          templateElement.parent().addClass('has-error has-client-error').find('.help-block').html(window.getTemplateValue('translations.enter_template_title'));
         } else if (templateTitle.length > 100) {
-          templateElement.parent().addClass('has-error').find('.help-block').html(window.getTemplateValue('translations.enter_shorter_template_title'));
+          templateElement.parent().addClass('has-error has-client-error').find('.help-block').html(window.getTemplateValue('translations.enter_shorter_template_title'));
         } else if (templateContent === '') {
-          templateElement.parent().addClass('has-error').find('.help-block').html(window.getTemplateValue('translations.enter_template_content'));
+          templateElement.parent().addClass('has-error has-client-error').find('.help-block').html(window.getTemplateValue('translations.enter_template_content'));
         } else {
-          templateElement.parent().removeClass('has-error').find('.help-block').html('');
+          templateElement.parent().removeClass('has-error has-client-error').find('.help-block').html('');
         }
         window.templates.forEach(function (template) {
           if (template.id === templateID) {
@@ -185,7 +185,7 @@ $(function () {
     $('input').change();
     $('textarea').change();
     updateTranslationJSON();
-    return $(this).find('.has-error').length === $(this).find('.has-error-static').length;
+    return $(this).find('.has-client-error').length === 0;
   });
 
   function updateDescriptionMarkdown () {

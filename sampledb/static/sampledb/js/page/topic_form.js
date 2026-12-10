@@ -46,7 +46,7 @@ $(function () {
 
   $('form').on('submit', function () {
     $('input').change();
-    return $(this).find('.has-error').length === 0;
+    return $(this).find('.has-client-error').length === 0;
   });
 
   function updateDescriptionMarkdown () {

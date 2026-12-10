@@ -6,6 +6,8 @@
 import requests
 import pytest
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support.expected_conditions import visibility_of_element_located
+from selenium.webdriver.support.wait import WebDriverWait
 
 import sampledb
 import sampledb.models
@@ -196,3 +198,57 @@ def test_external_links(flask_server, app, driver, user):
         ),
     }
     sampledb.frontend.utils.merge_external_links.cache_clear()
+
+
+@pytest.mark.parametrize('select_replacement', [False, True], ids=['without-instrument', 'with-replacement'])
+def test_retry_creating_action_from_template_after_instrument_responsibility_is_removed(
+        flask_server, driver, user: User, select_replacement: bool
+):
+    instrument = sampledb.logic.instruments.create_instrument(is_hidden=True)
+    sampledb.logic.instruments.add_instrument_responsible_user(instrument.id, user.id)
+    replacement_id = None
+    if select_replacement:
+        replacement = sampledb.logic.instruments.create_instrument()
+        sampledb.logic.instruments.add_instrument_responsible_user(replacement.id, user.id)
+        replacement_id = replacement.id
+
+    template = sampledb.logic.actions.create_action(
+        action_type_id=sampledb.models.ActionType.SAMPLE_CREATION,
+        schema={
+            'title': 'Object Information',
+            'type': 'object',
+            'properties': {'name': {'title': 'Name', 'type': 'text'}},
+            'required': ['name']
+        },
+        instrument_id=instrument.id,
+        user_id=user.id
+    )
+    sampledb.logic.action_translations.set_action_translation(
+        language_id=sampledb.logic.languages.Language.ENGLISH,
+        action_id=template.id,
+        name='Example Action',
+        description=''
+    )
+
+    driver.get(flask_server.base_url + f'users/{user.id}/autologin')
+    form_url = flask_server.base_url + f'actions/new/?previous_action_id={template.id}'
+    driver.get(form_url)
+    wait = WebDriverWait(driver, 10)
+    wait.until(lambda browser: browser.find_element(By.ID, 'input-translations').get_property('value'))
+    assert driver.find_element(By.ID, 'input-instrument').get_property('value') == str(instrument.id)
+
+    sampledb.logic.instruments.remove_instrument_responsible_user(instrument.id, user.id)
+    driver.find_element(By.NAME, 'action_submit').click()
+    wait.until(visibility_of_element_located((By.ID, 'input-instrument-error')))
+    wait.until(lambda browser: browser.find_element(By.ID, 'input-translations').get_property('value'))
+
+    if replacement_id is not None:
+        driver.execute_script("$('#input-instrument').selectpicker('val', arguments[0])", str(replacement_id))
+    expected_choice = str(replacement_id) if replacement_id is not None else '-1'
+    assert driver.find_element(By.ID, 'input-instrument').get_property('value') == expected_choice
+
+    driver.find_element(By.NAME, 'action_submit').click()
+    wait.until(lambda browser: browser.current_url != form_url)
+    created_action = sampledb.logic.actions.get_action(int(driver.current_url.rstrip('/').rsplit('/', 1)[-1]))
+    assert created_action.id != template.id
+    assert created_action.instrument_id == replacement_id

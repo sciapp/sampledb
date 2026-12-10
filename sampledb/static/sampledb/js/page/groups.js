@@ -37,7 +37,7 @@ $(function () {
       return translation;
     });
     updateTranslationJSON();
-    return $(this).find('.has-error').length === 0;
+    return $(this).find('.has-client-error').length === 0;
   });
   if (window.getTemplateValue('show_create_form')) {
     const createModal = $('#createGroupModal');
