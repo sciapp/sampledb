@@ -253,7 +253,7 @@
         {% endif %}
       </div>
 
-      {% set hide_instrument_choice = action_form.instrument.choices | length == 1 and action_form.instrument.choices[0][0] == '-1' %}
+      {% set hide_instrument_choice = not action_form.instrument.errors and action_form.instrument.choices | length == 1 and action_form.instrument.choices[0][0] == '-1' %}
       {% if not config['DISABLE_INSTRUMENTS'] %}
       <div class="form-group {% if action_form.instrument.name in action_form.errors %}has-error{% endif %}" {% if hide_instrument_choice %}style="display: none"{% endif %}>
         <label for="input-instrument" class="control-label">{{ _('Instrument') }}</label>
@@ -262,6 +262,9 @@
           <option {% if instrument_is_fed[instrument_id] %}data-icon="fa fa-share-alt"{% elif instrument_is_fav[instrument_id] %}data-icon="fa fa-star"{% endif %} value="{{ instrument_id }}" {% if action_form.instrument.data == instrument_id %}selected="selected"{% endif %}>{% if instrument_id == '-1' %}&mdash;{% else %}{{ instrument_name }}{% endif %}</option>
           {% endfor %}
         </select>
+        {% if action_form.instrument.errors %}
+          <div class="help-block" id="input-instrument-error">{{ " ".join(action_form.instrument.errors) }}</div>
+        {% endif %}
       </div>
       {% else %}
         <input name="{{ action_form.instrument.name }}" type="hidden" value="-1" {% if not may_change_instrument %}disabled="disabled"{% endif %} />
