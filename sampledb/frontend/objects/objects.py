@@ -1023,7 +1023,7 @@ def objects() -> FlaskResponseT:
                 if object['action'] is None or object['action'].type is None:
                     continue
 
-                if use_in_action_type in object['action'].type.usable_in_action_types:
+                if use_in_action_type_id in object['action'].type.usable_in_action_type_ids:
                     objects_allowed_to_select.append(object['object_id'])
 
         all_favorite_action_ids = logic.favorites.get_user_favorite_action_ids(flask_login.current_user.id)
@@ -1138,10 +1138,12 @@ def objects() -> FlaskResponseT:
             for object in objects:
                 object_action = object['action']
 
+                available_action_type_ids = [action_type.id for action_type in available_action_types]
                 if object_action and object_action.type_id not in tried_object_action_types:
-                    for action_type in object_action.type.usable_in_action_types:
-                        if action_type not in available_action_types:
-                            available_action_types.append(action_type)
+                    for action_type_id in object_action.type.usable_in_action_type_ids:
+                        if action_type_id not in available_action_type_ids:
+                            available_action_type_ids.append(action_type_id)
+                            available_action_types.append(logic.action_types.get_action_type(action_type_id))
                     tried_object_action_types.add(object_action.type_id)
 
     selected_object_ids = [

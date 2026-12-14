@@ -7,6 +7,7 @@ import enum
 import typing
 
 from sqlalchemy.orm import relationship, Query, Mapped
+from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 
 from .. import db
 from .utils import Model
@@ -24,6 +25,11 @@ usable_in_action_types_table = db.Table(
     db.Column('owner_action_type', db.Integer, db.ForeignKey('action_types.id')),
     db.Column('usable_in_action_types', db.Integer, db.ForeignKey('action_types.id'))
 )
+
+
+class UsableInActionTypeLink(Model):
+    __table__ = usable_in_action_types_table
+
 
 topic_action_association_table = db.Table(
     'action_topics',
@@ -71,12 +77,22 @@ class ActionType(Model):
     is_template: Mapped[bool] = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     fed_id: Mapped[typing.Optional[int]] = db.Column(db.Integer, nullable=True)
     component_id: Mapped[typing.Optional[int]] = db.Column(db.Integer, db.ForeignKey('components.id'), nullable=True)
-    usable_in_action_types: Mapped[typing.List['ActionType']] = relationship(
-        'ActionType',
-        secondary=usable_in_action_types_table,
-        primaryjoin=id == usable_in_action_types_table.c.owner_action_type,
-        secondaryjoin=id == usable_in_action_types_table.c.usable_in_action_types
+    _usable_in_action_type_links: Mapped[list[UsableInActionTypeLink]] = (
+        relationship(
+            foreign_keys=[usable_in_action_types_table.c.owner_action_type],
+            cascade="all, delete-orphan",
+            lazy="selectin",
+        )
     )
+
+    usable_in_action_type_ids: AssociationProxy[list[int]] = association_proxy(
+        "_usable_in_action_type_links",
+        "usable_in_action_types",
+        creator=lambda target_id: UsableInActionTypeLink(
+            usable_in_action_types=target_id,
+        ),
+    )
+
     component: Mapped[typing.Optional['Component']] = relationship('Component')
     scicat_export_type: Mapped[typing.Optional[SciCatExportType]] = db.Column(db.Enum(SciCatExportType), nullable=True)
     translations: Mapped[typing.List['ActionTypeTranslation']] = relationship('ActionTypeTranslation', lazy='selectin')

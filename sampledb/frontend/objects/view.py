@@ -163,9 +163,9 @@ def object(object_id: int) -> FlaskResponseT:
         new_schema_available = action.schema is not None and action.schema != object.schema
         user_may_use_as_template = Permissions.READ in get_user_action_permissions(object.action_id, user_id=flask_login.current_user.id)
         if logic.action_types.is_usable_in_action_types_table_empty() and not flask.current_app.config['DISABLE_USE_IN_MEASUREMENT'] and action_type and action_type.id == models.ActionType.SAMPLE_CREATION:
-            usable_in_action_types = [logic.action_types.get_action_type(models.ActionType.MEASUREMENT)]
+            usable_in_action_type_ids = [models.ActionType.MEASUREMENT]
         else:
-            usable_in_action_types = action_type.usable_in_action_types if action_type is not None else []
+            usable_in_action_type_ids = action_type.usable_in_action_type_ids if action_type is not None else []
     else:
         action = None
         action_type = None
@@ -173,7 +173,7 @@ def object(object_id: int) -> FlaskResponseT:
         object_type = None
         new_schema_available = False
         user_may_use_as_template = False
-        usable_in_action_types = None
+        usable_in_action_type_ids = None
     template_kwargs.update({
         "object": object,
         "object_id": object_id,
@@ -181,7 +181,7 @@ def object(object_id: int) -> FlaskResponseT:
         "object_type": object_type,
         "action": action,
         "action_type": action_type,
-        "usable_in_action_types": usable_in_action_types,
+        "usable_in_action_type_ids": usable_in_action_type_ids,
         "instrument": instrument,
         "schema": object.schema,
         "data": object.data,
@@ -262,18 +262,18 @@ def object(object_id: int) -> FlaskResponseT:
     if flask_login.current_user.is_authenticated:
         favorite_actions_by_action_type_id = {}
 
-        if usable_in_action_types:
+        if usable_in_action_type_ids:
             all_favorite_action_ids = logic.favorites.get_user_favorite_action_ids(flask_login.current_user.id)
-            for usable_action_type in usable_in_action_types:
-                all_action_type_actions = logic.actions.get_actions(action_type_id=usable_action_type.id)
+            for usable_action_type_id in usable_in_action_type_ids:
+                all_action_type_actions = logic.actions.get_actions(action_type_id=usable_action_type_id)
 
-                favorite_actions_by_action_type_id[usable_action_type.id] = [
+                favorite_actions_by_action_type_id[usable_action_type_id] = [
                     action
                     for action in all_action_type_actions
                     if action.id in all_favorite_action_ids and not action.is_hidden
                 ]
 
-                favorite_actions_by_action_type_id[usable_action_type.id].sort(
+                favorite_actions_by_action_type_id[usable_action_type_id].sort(
                     key=lambda action: (
                         action.user.name.lower() if action.user and action.user.name else '',
                         get_translated_text(action.instrument.name).lower() if action.instrument else '',
@@ -289,10 +289,10 @@ def object(object_id: int) -> FlaskResponseT:
                 logic.action_types.get_action_type(models.ActionType.MEASUREMENT).name, default="Unnamed Action Type"
             )
         }
-    elif usable_in_action_types:
+    elif usable_in_action_type_ids:
         action_type_name_by_action_type_id = {
-            action_type.id: get_translated_text(logic.action_types.get_action_type(action_type.id).name, default="Unnamed Action Type")
-            for action_type in usable_in_action_types}
+            action_type_id: get_translated_text(logic.action_types.get_action_type(action_type_id).name, default="Unnamed Action Type")
+            for action_type_id in usable_in_action_type_ids}
     else:
         action_type_name_by_action_type_id = {}
 

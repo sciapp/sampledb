@@ -36,7 +36,7 @@ class ActionType:
     disable_create_objects: bool
     is_template: bool
     order_index: typing.Optional[int]
-    usable_in_action_types: typing.List['ActionType'] = dataclasses.field(compare=False)
+    usable_in_action_type_ids: typing.List[int] = dataclasses.field(compare=False)
     fed_id: typing.Optional[int] = None
     component_id: typing.Optional[int] = None
     component: typing.Optional[components.Component] = None
@@ -49,14 +49,11 @@ class ActionType:
     TEMPLATE = models.ActionType.TEMPLATE
 
     @staticmethod
-    @cache_per_request(key=lambda action_type, previously_wrapped_action_types=None: action_type.id)
+    @cache_per_request(key=lambda action_type: action_type.id)
     def from_database(
-            action_type: models.ActionType,
-            previously_wrapped_action_types: typing.Optional[typing.Dict[int, 'ActionType']] = None
+            action_type: models.ActionType
     ) -> 'ActionType':
-        if previously_wrapped_action_types is None:
-            previously_wrapped_action_types = {}
-        wrapped_action_type = ActionType(
+        return ActionType(
             id=action_type.id,
             name=action_type.name,
             description=action_type.description,
@@ -80,22 +77,12 @@ class ActionType:
             disable_create_objects=action_type.disable_create_objects,
             is_template=action_type.is_template,
             order_index=action_type.order_index,
-            usable_in_action_types=[],
+            usable_in_action_type_ids=list(action_type.usable_in_action_type_ids),
             fed_id=action_type.fed_id,
             component_id=action_type.component_id,
             component=components.Component.from_database(action_type.component) if action_type.component is not None else None,
             scicat_export_type=action_type.scicat_export_type
         )
-        previously_wrapped_action_types[action_type.id] = wrapped_action_type
-        # add referenced action types to list after wrapping to support cyclic references
-        if action_type.usable_in_action_types:
-            for other_action_type in action_type.usable_in_action_types:
-                if other_action_type.id in previously_wrapped_action_types:
-                    wrapped_action_type.usable_in_action_types.append(previously_wrapped_action_types[other_action_type.id])
-                else:
-                    wrapped_other_action_type = ActionType.from_database(other_action_type, previously_wrapped_action_types)
-                    wrapped_action_type.usable_in_action_types.append(wrapped_other_action_type)
-        return wrapped_action_type
 
     def __repr__(self) -> str:
         return f"<{type(self).__name__}(id={self.id!r})>"
@@ -281,10 +268,7 @@ def create_action_type(
         disable_create_objects=disable_create_objects,
         is_template=is_template,
         order_index=None,
-        usable_in_action_types=[
-            models.ActionType.query.filter_by(id=action_type_id).first()
-            for action_type_id in usable_in_action_type_ids
-        ],
+        usable_in_action_type_ids=list(usable_in_action_type_ids),
         fed_id=fed_id,
         component_id=component_id,
         scicat_export_type=scicat_export_type
@@ -361,15 +345,7 @@ def update_action_type(
     action_type.enable_instrument_link = enable_instrument_link
     action_type.disable_create_objects = disable_create_objects
     action_type.is_template = is_template
-    usable_in_action_types = [
-        models.ActionType.query.filter_by(id=action_type_id).first()
-        for action_type_id in usable_in_action_type_ids
-    ]
-    action_type.usable_in_action_types = [
-        other_action_type
-        for other_action_type in usable_in_action_types
-        if other_action_type is not None
-    ]
+    action_type.usable_in_action_type_ids = list(usable_in_action_type_ids)
     action_type.scicat_export_type = scicat_export_type
     db.session.add(action_type)
     db.session.commit()
