@@ -98,7 +98,7 @@
     {% if location_types | length == 1 and location_form.type.data == location_types[0].id | string %}
       <input type="hidden" name="{{ location_form.type.name }}" value="{{ location_form.type.data }}" />
     {% else %}
-      <div class="form-group {% if location_form.type.name in location_form.errors %}has-error{% endif %} may-have-error">
+      <div class="form-group {% if location_form.type.name in location_form.errors %}has-error{% endif %}">
         <label for="input-location-type" class="control-label">{{ _('Location Type') }}</label>
           <select class="selectpicker form-control" id="input-location-type" name="{{ location_form.type.name }}" data-none-selected-text="{{ _('No location type selected') }}">
           {% for location_type_id, location_type_name in location_form.type.choices %}
@@ -112,7 +112,7 @@
     {% if location_types | length == 1 and location_form.type.data == location_types[0].id | string and not location_types[0].enable_parent_location %}
       <input type="hidden" name="{{ location_form.parent_location.name }}" value="-1" />
     {% else %}
-      <div class="form-group {% if location_form.parent_location.name in location_form.errors %}has-error{% endif %} may-have-error">
+      <div class="form-group {% if location_form.parent_location.name in location_form.errors %}has-error{% endif %}">
         <input type="hidden" name="{{ location_form.parent_location.name }}" value="-1" disabled="disabled" id="input-parent-location-replacement" />
         <label for="input-parent-location" class="control-label">{{ _('Parent Location') }}</label>
         {{ treepicker_select(location_form.parent_location.all_choices, location_form.parent_location.name, 'input-parent-location', selected_values=[location_form.parent_location.data]) }}
