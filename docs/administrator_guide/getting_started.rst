@@ -110,3 +110,27 @@ Next Steps
 - If you already have a JupyterHub installation or want to set up one, you might want to enable SampleDB :ref:`JupyterHub support <jupyterhub_support>`.
 - SampleDB is still under active development. When a new version is released, you should consider :ref:`upgrading your SampleDB installation <upgrading>`.
 - If you have any questions about SampleDB or run into any issues setting up or running SampleDB, please `create an issue on GitHub <https://github.com/sciapp/sampledb/issues/new>`_.
+
+Optional Text Search Index
+``````````````````````````
+
+A PostgreSQL trigram index can speed up simple object text searches, at the
+cost of additional disk space and index maintenance on writes. Short or common
+search terms may benefit less. Advanced search generally does not benefit.
+After initializing SampleDB, run these statements individually in its PostgreSQL
+database with autocommit enabled and sufficient database privileges:
+
+.. code-block:: sql
+
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;
+    CREATE INDEX CONCURRENTLY objects_current_data_trgm_idx
+        ON objects_current USING gin ((CAST(data AS VARCHAR)) gin_trgm_ops);
+
+Building the index can take time and increase database load. To remove it:
+
+.. code-block:: sql
+
+    DROP INDEX CONCURRENTLY IF EXISTS objects_current_data_trgm_idx;
+
+Removing this optional index preserves all object data and SampleDB functionality;
+text searches may become slower again. The extension remains installed.
