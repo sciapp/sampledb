@@ -132,7 +132,7 @@ class _BaseInstrumentLogEntry(ModelWithDefaultsFromValidationInfo):
             lambda v, i: abs(v - datetime.datetime.now(tz=pytz.utc)) <= datetime.timedelta(days=365_242),
             lambda i: PydanticCustomError("datetime_range", "Timestamp should not be more than 1000 years before or after the current date"),
         ),
-    ] | None = Field(None, description="the ISO-formatted datetime in UTC of the event described in the instrument log entry", examples=["2026-01-02T03:04:05.678910Z"])
+    ] | None = Field(None, description="the ISO-formatted, timezone-aware (will be converted to UTC) datetime of the event described in the instrument log entry", examples=["2026-01-02T03:04:05.678910Z"])
 
 
 _ObjectAttachments = typing.Annotated[

@@ -3254,8 +3254,9 @@ paths:
                   - $ref: '#/components/schemas/UTCDatetime'
                   - type: 'null'
                   default: null
-                  description: the ISO-formatted datetime in UTC of the event described
-                    in the instrument log entry
+                  description: the ISO-formatted, timezone-aware (will be converted
+                    to UTC) datetime of the event described in the instrument log
+                    entry
                   examples:
                   - '2026-01-02T03:04:05.678910Z'
                 file_attachments:
@@ -3880,8 +3881,9 @@ paths:
                   - $ref: '#/components/schemas/UTCDatetime'
                   - type: 'null'
                   default: null
-                  description: the ISO-formatted datetime in UTC of the event described
-                    in the instrument log entry
+                  description: the ISO-formatted, timezone-aware (will be converted
+                    to UTC) datetime of the event described in the instrument log
+                    entry
                   examples:
                   - '2026-01-02T03:04:05.678910Z'
                 file_attachments:
