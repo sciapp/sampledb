@@ -198,6 +198,7 @@ def test_get_languages():
         language.enabled_for_input = True
         db.session.add(language)
     db.session.commit()
+    languages.get_languages.clear_cache()
 
     num_languages = len(languages.get_languages())
     num_languages_for_input = len(languages.get_languages(only_enabled_for_input=True))
@@ -207,6 +208,7 @@ def test_get_languages():
     language.enabled_for_input = False
     db.session.add(language)
     db.session.commit()
+    languages.get_languages.clear_cache()
 
     assert len(languages.get_languages()) == num_languages
     assert len(languages.get_languages(only_enabled_for_input=True)) == num_languages_for_input - 1
@@ -309,6 +311,7 @@ def test_get_language_codes():
         )
         db.session.add(new_language)
     db.session.commit()
+    languages.get_language_codes.clear_cache()
 
     assert languages.get_language_codes() == {
         'en',
