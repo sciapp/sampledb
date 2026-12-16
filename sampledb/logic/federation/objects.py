@@ -398,26 +398,27 @@ def import_object(
         _a, assignment_changes = import_object_location_assignment(assignment_data, object, component)
         import_context['changes'] = import_context['changes'] or assignment_changes
 
-    # apply policy permissions as a minimum, but do not reduce existing permissions
-    current_permissions_for_users = object_permissions.get_permissions_for_users(resource_id=object.object_id)
-    for user_id, permission in object_data['permissions']['users'].items():
-        if permission not in current_permissions_for_users.get(user_id, Permissions.NONE):
-            set_user_object_permissions(object.object_id, user_id, permission)
+    if object.fed_object_id is not None:
+        # apply policy permissions as a minimum, but do not reduce existing permissions
+        current_permissions_for_users = object_permissions.get_permissions_for_users(resource_id=object.object_id)
+        for user_id, permission in object_data['permissions']['users'].items():
+            if permission not in current_permissions_for_users.get(user_id, Permissions.NONE):
+                set_user_object_permissions(object.object_id, user_id, permission)
 
-    current_permissions_for_groups = object_permissions.get_permissions_for_groups(resource_id=object.object_id)
-    for group_id, permission in object_data['permissions']['groups'].items():
-        if permission not in current_permissions_for_groups.get(group_id, Permissions.NONE):
-            set_group_object_permissions(object.object_id, group_id, permission)
+        current_permissions_for_groups = object_permissions.get_permissions_for_groups(resource_id=object.object_id)
+        for group_id, permission in object_data['permissions']['groups'].items():
+            if permission not in current_permissions_for_groups.get(group_id, Permissions.NONE):
+                set_group_object_permissions(object.object_id, group_id, permission)
 
-    current_permissions_for_projects = object_permissions.get_permissions_for_projects(resource_id=object.object_id)
-    for project_id, permission in object_data['permissions']['projects'].items():
-        if permission not in current_permissions_for_projects.get(project_id, Permissions.NONE):
-            set_project_object_permissions(object.object_id, project_id, permission)
+        current_permissions_for_projects = object_permissions.get_permissions_for_projects(resource_id=object.object_id)
+        for project_id, permission in object_data['permissions']['projects'].items():
+            if permission not in current_permissions_for_projects.get(project_id, Permissions.NONE):
+                set_project_object_permissions(object.object_id, project_id, permission)
 
-    current_permissions_for_all_users = object_permissions.get_permissions_for_all_users(resource_id=object.object_id)
-    permission = object_data['permissions']['all_users']
-    if permission not in current_permissions_for_all_users:
-        set_object_permissions_for_all_users(object.object_id, permission)
+        current_permissions_for_all_users = object_permissions.get_permissions_for_all_users(resource_id=object.object_id)
+        permission = object_data['permissions']['all_users']
+        if permission not in current_permissions_for_all_users:
+            set_object_permissions_for_all_users(object.object_id, permission)
 
     if import_status is not None and import_context['changes']:
         import_status['success'] = True
