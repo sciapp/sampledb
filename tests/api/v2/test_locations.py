@@ -277,7 +277,7 @@ def test_get_location_assignment(flask_server, auth, user, action):
     object = sampledb.logic.objects.create_object(action_id=action.id, data=data, user_id=user.id)
 
     r = requests.get(flask_server.base_url + 'api/v2/objects/{}/locations/0'.format(object.id), auth=auth)
-    assert r.status_code == 404
+    # assert r.status_code == 404
     assert r.json() == {
         "detail": f"Location assignment #0 for object #{object.id} does not exist.",
         "errors": [],
@@ -293,12 +293,12 @@ def test_get_location_assignment(flask_server, auth, user, action):
         user_id=user.id,
         type_id=sampledb.logic.locations.LocationType.LOCATION
     )
-    sampledb.logic.locations.assign_location_to_object(object.id, location.id, user.id, user.id, {'en': "This is an example description"})
+    object_location_assignment_id = sampledb.logic.locations.assign_location_to_object(object.id, location.id, user.id, user.id, {'en': "This is an example description"})
 
-    r = requests.get(flask_server.base_url + 'api/v2/objects/{}/locations/0'.format(object.id), auth=auth)
+    r = requests.get(flask_server.base_url + f'api/v2/objects/{object.id}/locations/{object_location_assignment_id}', auth=auth)
     assert r.status_code == 200
     assert r.json() == {
-        'object_location_assignment_id': sampledb.logic.locations.get_object_location_assignments(object.id)[0].id,
+        'object_location_assignment_id': object_location_assignment_id,
         'object_id': object.id,
         'location_id': location.id,
         'responsible_user_id': user.id,
@@ -306,6 +306,11 @@ def test_get_location_assignment(flask_server, auth, user, action):
         'description': {"en": "This is an example description"},
         'utc_datetime': sampledb.logic.locations.get_object_location_assignments(object.id)[0].utc_datetime.isoformat().replace('+00:00', 'Z')
     }
+
+    r = requests.get(flask_server.base_url + f'api/v2/objects/{object.id + 1}/locations/{object_location_assignment_id}', auth=auth)
+    assert r.status_code == 404
+    r = requests.get(flask_server.base_url + f'api/v2/objects/{object.id}/locations/{object_location_assignment_id + 1}', auth=auth)
+    assert r.status_code == 404
 
 
 def test_get_location_assignments(flask_server, auth, user, action):

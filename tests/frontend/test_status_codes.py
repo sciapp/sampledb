@@ -187,7 +187,7 @@ def test_status_codes(flask_server, user, driver):
             file_name='test.txt',
             save_content=lambda f: f.write(b'test')
         ).id
-        sampledb.logic.locations.assign_location_to_object(
+        object_location_assignment_id = sampledb.logic.locations.assign_location_to_object(
             object_id=object_id,
             location_id=location_id,
             responsible_user_id=user_id,
@@ -405,7 +405,7 @@ def test_status_codes(flask_server, user, driver):
         f'api/v2/objects/{object_id}/files/': 200,
         f'api/v2/objects/{object_id}/files/{file_id}': 200,
         f'api/v2/objects/{object_id}/locations/': 200,
-        f'api/v2/objects/{object_id}/locations/{object_location_assignment_index}': 200,
+        f'api/v2/objects/{object_id}/locations/{object_location_assignment_id}': 200,
         f'api/v2/objects/{object_id}/permissions/': 200,
         f'api/v2/objects/{object_id}/permissions/anonymous_users': 400,  # 400 because anonymous users are disabled
         f'api/v2/objects/{object_id}/permissions/authenticated_users': 200,
@@ -424,7 +424,7 @@ def test_status_codes(flask_server, user, driver):
         f'api/v2/objects/{other_object_id}/files/': 200,
         f'api/v2/objects/{other_object_id}/files/{file_id}': 404,
         f'api/v2/objects/{other_object_id}/locations/': 200,
-        f'api/v2/objects/{other_object_id}/locations/{object_location_assignment_index}': 404,
+        f'api/v2/objects/{other_object_id}/locations/{object_location_assignment_id}': 404,
         f'api/v2/objects/{other_object_id}/permissions/': 200,
         f'api/v2/objects/{other_object_id}/permissions/anonymous_users': 400,  # 400 because anonymous users are disabled
         f'api/v2/objects/{other_object_id}/permissions/authenticated_users': 200,
@@ -625,6 +625,7 @@ def test_status_codes(flask_server, user, driver):
         'api_token_id': api_token_id,
         'category_id': [instrument_log_category_id, category_id],
         'object_location_assignment_index': object_location_assignment_index,
+        'object_location_assignment_id': object_location_assignment_id,
         'comment_id': comment_id,
         'file_id': file_id,
         'type_id': action_type_id,

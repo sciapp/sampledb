@@ -5540,7 +5540,7 @@ paths:
       summary: Create a new object location assignment.
       tags:
       - locations
-  /objects/{object_id}/locations/{object_location_assignment_index}:
+  /objects/{object_id}/locations/{object_location_assignment_id}:
     get:
       parameters:
       - description: the ID of an existing object
@@ -5557,13 +5557,13 @@ paths:
       - description: the ID of an existing location assignment for this object
         example: 1
         in: path
-        name: object_location_assignment_index
+        name: object_location_assignment_id
         required: true
         schema:
           description: the ID of an existing location assignment for this object
           examples:
           - 1
-          title: Object Location Assignment Index
+          title: Object Location Assignment Id
           type: integer
       responses:
         '200':
@@ -5589,8 +5589,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ErrorDetailsModel'
-          description: 'Either: The requested object does not exist. Or: The requested
-            object location assignment does not exist.'
+          description: 'Either: The requested object location assignment does not
+            exist. Or: The requested object does not exist.'
       summary: Get an object location assignment.
       tags:
       - locations

@@ -414,25 +414,23 @@ class LocationTypes(Resource):
 class ObjectLocationAssignment(Resource):
     class PathModel(BaseModel):
         object_id: int = Field(description="the ID of an existing object", examples=[1])
-        object_location_assignment_index: int = Field(description="the ID of an existing location assignment for this object", examples=[1])
+        object_location_assignment_id: int = Field(description="the ID of an existing location assignment for this object", examples=[1])
 
     @object_permissions_required(Permissions.READ)
     @method()
-    def get(self, path: PathModel) -> ObjectLocationAssignmentModel | ObjectNotFoundModel | ObjectLocationAssignmentNotFoundModel:
+    def get(self, path: PathModel) -> ObjectLocationAssignmentModel | ObjectLocationAssignmentNotFoundModel:
         """
         Get an object location assignment.
         """
         try:
-            object_location_assignments = locations.get_object_location_assignments(object_id=path.object_id)
-        except errors.ObjectDoesNotExistError:
-            return ObjectNotFoundModel(
-                detail=f"Object #{path.object_id} does not exist."
-            )
-        if path.object_location_assignment_index < 0 or path.object_location_assignment_index >= len(object_location_assignments):
+            object_location_assignment = locations.get_object_location_assignment(object_location_assignment_id=path.object_location_assignment_id)
+            if object_location_assignment.object_id != path.object_id:
+                raise errors.ObjectLocationAssignmentDoesNotExistError()
+        except errors.ObjectLocationAssignmentDoesNotExistError:
             return ObjectLocationAssignmentNotFoundModel(
-                detail=f"Location assignment #{path.object_location_assignment_index} for object #{path.object_id} does not exist."
+                detail=f"Location assignment #{path.object_location_assignment_id} for object #{path.object_id} does not exist."
             )
-        return ObjectLocationAssignmentModel.from_object_location_assignment(object_location_assignments[path.object_location_assignment_index])
+        return ObjectLocationAssignmentModel.from_object_location_assignment(object_location_assignment)
 
 
 class ObjectLocationAssignments(Resource):
@@ -519,6 +517,6 @@ class ObjectLocationAssignments(Resource):
             location=flask.url_for(
                 '.object_location_assignment',
                 object_id=path.object_id,
-                object_location_assignment_index=object_location_assignment.id
+                object_location_assignment_id=object_location_assignment.id
             )
         )
