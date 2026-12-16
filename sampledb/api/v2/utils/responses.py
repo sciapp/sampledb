@@ -228,9 +228,9 @@ class PaginatedSequence(typing.Generic[T_co]):
         self._next_cursor = None
         if query.limit is not None and len(items) == query.limit:
             self._next_cursor = PaginationQueryModel.build_cursor(id_getter(items[-1]))
-        extra_url_for_args = query.model_dump()
+        extra_url_for_args = query.model_dump(by_alias=True)
         if path is not None:
-            extra_url_for_args.update(path.model_dump())
+            extra_url_for_args.update(path.model_dump(by_alias=True))
         del extra_url_for_args["limit"]
         del extra_url_for_args["cursor"]
         self._extra_url_for_args = extra_url_for_args if extra_url_for_args is not None else {}

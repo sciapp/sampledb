@@ -1096,6 +1096,38 @@ def test_get_objects_pagination(flask_server, auth, user, action):
         "type": "http://localhost/api/v2/errors/QueryValidationFailed",
     }
 
+    for i in range(20):
+        data = {
+            'name': {
+                '_type': 'text',
+                'text': "Test-" + str(i)
+            }
+        }
+        sampledb.logic.objects.create_object(action_id=action.id, data=data, user_id=user.id)
+    r = requests.get(flask_server.base_url + 'api/v2/objects/', params={"q": '"Test" in name'}, auth=auth, allow_redirects=False)
+    assert r.status_code == 200
+    assert [
+        object["data"]["name"]["text"]
+        for object in r.json()
+    ] == [
+        "Test-" + str(i)
+        for i in range(20)
+    ]
+
+    r = requests.get(flask_server.base_url + 'api/v2/objects/', params={"q": '"Test" in name', "limit": 5}, auth=auth, allow_redirects=False)
+    assert r.status_code == 200
+    assert [
+        object["data"]["name"]["text"]
+        for object in r.json()
+    ] == [
+        "Test-" + str(i)
+        for i in range(5)
+    ]
+    next_link = [link.strip().split('>')[0].removeprefix('<') for link in r.headers["Link"].split(',') if 'rel="next"' in link][0]
+    query_args = urllib.parse.parse_qs(urllib.parse.urlsplit(next_link).query)
+    assert query_args["limit"] == ["5"]
+    assert query_args["q"] == ['"Test" in name']
+
 
 def test_get_objects_with_name_only(flask_server, auth, user):
     action = sampledb.logic.actions.create_action(

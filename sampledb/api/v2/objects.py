@@ -549,7 +549,7 @@ class Objects(Resource):
         ] | None = Field(None, description="a list of objects IDs  — filter for objects created with any of these IDs", examples=[[1, 2, 3]])
         related_user_id: int | None = Field(None, description="the ID of an existing user — filter for objects related to this user", examples=[1])
         name_only: typing.Annotated[bool, BeforeValidator(text_to_bool)] = Field(False, description="whether to reduce data and schema to the object name", examples=[False])
-        query_string: typing.Annotated[str | None, Field(validation_alias="q")] = Field(None, description="a query string for the object search", examples=["name == \"Object-1\""])
+        query_string: typing.Annotated[str | None, Field(alias="q")] = Field(None, description="a query string for the object search", examples=["name == \"Object-1\""])
         use_advanced_search: typing.Annotated[bool, BeforeValidator(text_to_bool)] = Field(True, description="whether to use the advanced search when also using `q`", examples=[True])
         get_referencing_objects: typing.Annotated[bool, BeforeValidator(text_to_bool)] = Field(False, description="whether to include referencing objects in the response", examples=[False])
 
