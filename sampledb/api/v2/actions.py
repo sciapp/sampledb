@@ -58,7 +58,7 @@ class ActionModel(BaseModel):
 
     @classmethod
     def from_action(cls, action: LogicAction) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             action_id=action.id,
             instrument_id=action.instrument_id if not flask.current_app.config['DISABLE_INSTRUMENTS'] else None,
             user_id=action.user_id,
@@ -66,7 +66,7 @@ class ActionModel(BaseModel):
                 action_types.ActionType.SAMPLE_CREATION: 'sample',
                 action_types.ActionType.MEASUREMENT: 'measurement',
                 action_types.ActionType.SIMULATION: 'simulation'
-            }.get(action.type_id, 'custom') if action.type_id is not None else 'custom',  # type: ignore[arg-type]
+            }.get(action.type_id, 'custom') if action.type_id is not None else 'custom',
             type_id=action.type_id,
             name=action.name,
             description=action.description,

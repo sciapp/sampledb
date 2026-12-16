@@ -150,7 +150,7 @@ class InstrumentLogCategoryModel(BaseModel):
 
     @classmethod
     def from_category(cls, category: instrument_log_entries.InstrumentLogCategory) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             category_id=category.id,
             title=category.title
         )
@@ -167,7 +167,7 @@ class InstrumentLogEntryVersionModel(BaseModel):
 
     @classmethod
     def from_instrument_log_entry_version(cls, instrument_log_entry_version: instrument_log_entries.InstrumentLogEntryVersion) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             log_entry_id=instrument_log_entry_version.log_entry_id,
             version_id=instrument_log_entry_version.version_id,
             utc_datetime=instrument_log_entry_version.utc_datetime,
@@ -188,7 +188,7 @@ class InstrumentLogEntryModel(BaseModel):
 
     @classmethod
     def from_instrument_log_entry(cls, instrument_log_entry: instrument_log_entries.InstrumentLogEntry) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             log_entry_id=instrument_log_entry.id,
             author=instrument_log_entry.user_id,
             versions=[
@@ -206,7 +206,7 @@ class InstrumentLogFileAttachmentModel(BaseModel):
 
     @classmethod
     def from_instrument_log_file_attachment(cls, file_attachment: instrument_log_entries.InstrumentLogFileAttachment) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             file_attachment_id=file_attachment.id,
             file_name=file_attachment.file_name if not file_attachment.is_hidden else None,
             base64_content=base64.b64encode(file_attachment.content).decode('ascii') if not file_attachment.is_hidden else None,
@@ -221,7 +221,7 @@ class InstrumentLogObjectAttachmentModel(BaseModel):
 
     @classmethod
     def from_instrument_log_object_attachment(cls, object_attachment: instrument_log_entries.InstrumentLogObjectAttachment) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             object_attachment_id=object_attachment.id,
             object_id=object_attachment.object_id if not object_attachment.is_hidden else None,
             is_hidden=object_attachment.is_hidden

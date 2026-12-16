@@ -19,7 +19,7 @@ class UserRef(BaseModel):
 
     @classmethod
     def from_user_id(cls, user_id: int) -> UserRef:
-        return cls(
+        return cls.model_construct(
             user_id=user_id,
             href=flask.url_for('.user', user_id=user_id, _external=True),
         )
@@ -35,7 +35,7 @@ class GroupModel(BaseModel):
 
     @classmethod
     def from_group(cls, group: groups.Group) -> GroupModel:
-        return cls(
+        return cls.model_construct(
             group_id=group.id,
             name=group.name,
             description=group.description,

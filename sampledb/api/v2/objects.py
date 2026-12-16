@@ -38,7 +38,7 @@ class ObjectReferenceModel(BaseModel):
 
     @classmethod
     def from_object_ref(cls, object_ref: ObjectRef) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             object_id=object_ref.object_id,
             component_uuid=object_ref.component_uuid,
             eln_source_url=object_ref.eln_source_url,

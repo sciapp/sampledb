@@ -24,7 +24,7 @@ class CommentModel(BaseModel):
 
     @classmethod
     def from_comment(cls, comment: Comment) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             object_id=comment.object_id,
             comment_id=comment.id,
             user_id=comment.user_id,

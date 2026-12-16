@@ -20,7 +20,7 @@ class ActionTypeModel(BaseModel):
 
     @classmethod
     def from_action_type(cls, action_type: action_types.ActionType) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             type_id=action_type.id,
             name=action_type.name,
             object_name=action_type.object_name,

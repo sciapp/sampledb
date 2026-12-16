@@ -105,6 +105,12 @@ def test_get_actions(flask_server, auth, auth_user):
         name="Example Action",
         description="This is an example action",
     )
+    sampledb.logic.action_translations.set_action_translation(
+        language_id=sampledb.logic.languages.Language.GERMAN,
+        action_id=action.id,
+        name="Beispiel-Aktion",
+        description="Dies ist eine Beispiel-Aktion",
+    )
     sampledb.logic.action_permissions.set_action_permissions_for_all_users(action.id, sampledb.models.Permissions.READ)
     r = requests.get(flask_server.base_url + 'api/v2/actions/', auth=auth)
     assert r.status_code == 200
@@ -115,8 +121,49 @@ def test_get_actions(flask_server, auth, auth_user):
             'user_id': auth_user[1].id,
             'type': 'sample',
             'type_id': sampledb.models.ActionType.SAMPLE_CREATION,
-            'name': {"en": "Example Action"},
-            'description': {"en": "This is an example action"},
+            'name': {"en": "Example Action", "de": "Beispiel-Aktion"},
+            'description': {"en": "This is an example action", "de": "Dies ist eine Beispiel-Aktion"},
+            'description_is_markdown': False,
+            'short_description': {},
+            'short_description_is_markdown': False,
+            'is_hidden': False,
+            'schema': {
+                'title': 'Example Object',
+                'type': 'object',
+                'properties': {
+                    'name': {
+                        'title': 'Object Name',
+                        'type': 'text'
+                    }
+                },
+                'required': ['name']
+            }
+        }
+    ]
+
+    german = sampledb.logic.languages.get_language_by_lang_code("de")
+    sampledb.logic.languages.update_language(
+        language_id=german.id,
+        names=german.names,
+        lang_code=german.lang_code,
+        datetime_format_datetime=german.datetime_format_datetime,
+        datetime_format_moment=german.datetime_format_moment,
+        datetime_format_moment_output=german.datetime_format_moment_output,
+        date_format_moment_output=german.date_format_moment_output,
+        enabled_for_input=False,
+        enabled_for_user_interface=german.enabled_for_user_interface,
+    )
+    r = requests.get(flask_server.base_url + 'api/v2/actions/', auth=auth)
+    assert r.status_code == 200
+    assert r.json() == [
+        {
+            'action_id': action.id,
+            'instrument_id': None,
+            'user_id': auth_user[1].id,
+            'type': 'sample',
+            'type_id': sampledb.models.ActionType.SAMPLE_CREATION,
+            'name': {"en": "Example Action", "de": "Beispiel-Aktion"},
+            'description': {"en": "This is an example action", "de": "Dies ist eine Beispiel-Aktion"},
             'description_is_markdown': False,
             'short_description': {},
             'short_description_is_markdown': False,

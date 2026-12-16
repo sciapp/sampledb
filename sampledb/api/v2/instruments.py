@@ -26,7 +26,7 @@ class InstrumentModel(BaseModel):
 
     @classmethod
     def from_instrument(cls, instrument: instruments.Instrument) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             instrument_id=instrument.id,
             name=instrument.name,
             short_description=instrument.short_description,

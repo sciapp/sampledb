@@ -21,7 +21,7 @@ class ProjectMemberUserRefModel(BaseModel):
 
     @classmethod
     def from_user_id_and_permissions(cls, user_id: int, permissions: Permissions) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             user_id=user_id,
             permissions=permissions,
             href=flask.url_for('.user', user_id=user_id, _external=True),
@@ -35,7 +35,7 @@ class ProjectMemberGroupRefModel(BaseModel):
 
     @classmethod
     def from_group_id_and_permissions(cls, group_id: int, permissions: Permissions) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             group_id=group_id,
             permissions=permissions,
             href=flask.url_for('.group', group_id=group_id, _external=True),
@@ -55,7 +55,7 @@ class ProjectModel(BaseModel):
 
     @classmethod
     def from_project(cls, project: projects.Project) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             project_id=project.id,
             name=project.name,
             description=project.description,

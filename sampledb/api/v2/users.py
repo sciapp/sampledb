@@ -24,7 +24,7 @@ class UserModel(BaseModel):
 
     @classmethod
     def from_user(cls, user: users.User) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             user_id=user.id,
             name=user.name,
             orcid=user.orcid,

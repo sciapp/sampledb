@@ -92,7 +92,7 @@ class LocationTypeModel(BaseModel):
 
     @classmethod
     def from_location_type(cls, location_type: locations.LocationType) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             location_type_id=location_type.id,
             name=location_type.name,
         )
@@ -109,7 +109,7 @@ class ObjectLocationAssignmentModel(BaseModel):
 
     @classmethod
     def from_object_location_assignment(cls, object_location_assignment: locations.ObjectLocationAssignment) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             object_location_assignment_id=object_location_assignment.id,
             object_id=object_location_assignment.object_id,
             location_id=object_location_assignment.location_id,
@@ -131,7 +131,7 @@ class LocationModel(BaseModel):
 
     @classmethod
     def from_location(cls, location: locations.Location) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             location_id=location.id,
             name=location.name,
             description=location.description,

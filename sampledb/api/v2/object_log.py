@@ -23,7 +23,7 @@ class ObjectLogEntryModel(BaseModel):
 
     @classmethod
     def from_object_log_entry(cls, log_entry: object_log.ObjectLogEntry) -> typing.Self:
-        return cls(
+        return cls.model_construct(
             log_entry_id=log_entry.id,
             type=log_entry.type.name,
             object_id=log_entry.object_id,
