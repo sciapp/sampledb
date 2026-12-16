@@ -390,10 +390,14 @@ class LocationType(Resource):
         return LocationTypeModel.from_location_type(location_type)
 
 
+class LocationTypesPaginationQueryModel(PaginationQueryModel):
+    MINIMUM_INDEX: typing.ClassVar[int] = locations.LocationType.LOCATION
+
+
 class LocationTypes(Resource):
     @multi_auth.login_required
     @method()
-    def get(self, query: PaginationQueryModel) -> PaginatedSequence[LocationTypeModel]:
+    def get(self, query: LocationTypesPaginationQueryModel) -> PaginatedSequence[LocationTypeModel]:
         """
         List all location types.
         """

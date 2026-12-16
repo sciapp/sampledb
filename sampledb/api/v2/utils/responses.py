@@ -161,6 +161,8 @@ class PaginationQueryModel(BaseModel):
     limit: int | None = Field(None, description='the maximum number of items to return, or null to return all items', examples=[10], gt=0, lt=int(1e15))
     cursor: str | None = Field(None, description='an opaque cursor used for pagination', examples=["MQ=="])
 
+    MINIMUM_INDEX: typing.ClassVar[int] = 0
+
     @cached_property
     def previous_id(self) -> int | None:
         if self.cursor is None:
@@ -171,12 +173,12 @@ class PaginationQueryModel(BaseModel):
     @field_validator('cursor', mode='after')
     @classmethod
     def validate_cursor(cls, value: str | None) -> str | None:
-        if not PaginationQueryModel.is_valid_cursor(value):
+        if not cls.is_valid_cursor(value):
             raise PydanticCustomError("invalid_pagination_cursor", "Input is not a valid pagination cursor")
         return value
 
-    @staticmethod
-    def is_valid_cursor(cursor: str | None) -> bool:
+    @classmethod
+    def is_valid_cursor(cls, cursor: str | None) -> bool:
         if cursor is None:
             return True
         try:
@@ -189,7 +191,7 @@ class PaginationQueryModel(BaseModel):
             int_cursor = int(decoded_cursor)
         except ValueError:
             return False
-        if not 0 <= int_cursor < 1e15:
+        if not cls.MINIMUM_INDEX <= int_cursor < 1e15:
             return False
         return True
 

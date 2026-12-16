@@ -3,6 +3,8 @@
 
 """
 
+import urllib.parse
+
 import requests
 import pytest
 
@@ -54,3 +56,14 @@ def test_get_action_types(flask_server, auth):
             'admin_only': action_type.admin_only
         })
     assert r.json() == expected_json
+
+    r = requests.get(flask_server.base_url + 'api/v2/action_types/', params={"limit": 2}, auth=auth, allow_redirects=False)
+    assert r.status_code == 200
+    assert r.json() == expected_json[:2]
+    next_link = [link.strip().split('>')[0].removeprefix('<') for link in r.headers["Link"].split(',') if 'rel="next"' in link][0]
+    query_args = urllib.parse.parse_qs(urllib.parse.urlsplit(next_link).query)
+    assert query_args["limit"] == ["2"]
+
+    r = requests.get(next_link, auth=auth, allow_redirects=False)
+    assert r.status_code == 200
+    assert r.json() == expected_json[2:]

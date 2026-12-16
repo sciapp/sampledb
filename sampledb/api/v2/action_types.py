@@ -54,10 +54,14 @@ class ActionType(Resource):
         return ActionTypeModel.from_action_type(action_type)
 
 
+class ActionTypesPaginationQueryModel(PaginationQueryModel):
+    MINIMUM_INDEX: typing.ClassVar[int] = action_types.ActionType.SAMPLE_CREATION
+
+
 class ActionTypes(Resource):
     @multi_auth.login_required
     @method()
-    def get(self, query: PaginationQueryModel) -> PaginatedSequence[ActionTypeModel]:
+    def get(self, query: ActionTypesPaginationQueryModel) -> PaginatedSequence[ActionTypeModel]:
         """
         List all action types.
         """
