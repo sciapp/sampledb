@@ -182,7 +182,7 @@ def method(
             query: QM
             request_body: ReqM
 
-        @functools.wraps(func)
+        @functools.wraps(func)  # type: ignore[arg-type]
         def method_impl(self: R, **kwargs: typing.Any) -> ResponseData:
             if flask.g.user.is_readonly and not (allow_read_only or func.__name__ == 'get'):
                 return make_response(

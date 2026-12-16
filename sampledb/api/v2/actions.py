@@ -126,7 +126,10 @@ class Action(Resource):
         user_id: typing.Annotated[int | None, Strict(), populate_missing_or_expect_from_validation_info(lambda i: i.context.action.user_id)] = Field(description="the user ID of the action to update, must match its current user_id", examples=[1])
         type: typing.Annotated[str | None, populate_missing_or_expect_from_validation_info(lambda i: i.context.action_type)] = Field(description="the type string representation of the action to update, must match its current type string", examples=["sample"])
         type_id: typing.Annotated[int | None, Strict(), populate_missing_or_expect_from_validation_info(lambda i: i.context.action.type_id)] = Field(description="the type ID of the action to update, must match its current type_id", examples=[-99])
-        name: dict[LanguageCode, typing.Annotated[str, Field(min_length=1, max_length=100)]] = Field(description="the name of the action to update", examples=["Example Action"])
+        name: typing.Annotated[
+            dict[LanguageCode, typing.Annotated[str, Field(min_length=1, max_length=100)]],
+            AfterValidator(_has_english),
+        ] = Field(description="the name of the action to update", examples=["Example Action"])
         description: dict[LanguageCode, str] = Field(description="the description of the action to update", examples=[{"en": "This is an example action"}])
         description_is_markdown: bool = Field(description="whether the description is formatted in markdown", examples=[False])
         short_description: dict[LanguageCode, str] = Field(description="the description of the action to update", examples=[{"en": "This is an example action"}])
@@ -164,6 +167,12 @@ class Action(Resource):
                 raise PydanticCustomError("action_parsing", e.message)
             except Exception as e:
                 raise PydanticCustomError("action_parsing", str(e))
+
+        @staticmethod
+        def _has_english(value: dict[str, str]) -> dict[str, str]:
+            if "en" in value:
+                return value
+            raise PydanticCustomError("action_parsing", "name must have an english translation")
 
     @multi_auth.login_required
     @method()
@@ -217,6 +226,7 @@ class Action(Resource):
                     delete_action_translation(action_id=path.action_id, language_id=language.id)
                 except errors.ActionTranslationDoesNotExistError:
                     pass
+                continue
             set_action_translation(
                 language_id=language.id,
                 action_id=path.action_id,

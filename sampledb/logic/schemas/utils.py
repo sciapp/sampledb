@@ -169,7 +169,7 @@ def data_iter(
     if data_type == 'array':
         for index, item_data in enumerate(data):
             yield from data_iter(
-                data=item_data,
+                data=item_data,  # type: ignore[arg-type]
                 path=tuple(path) + (index,),
                 filter_property_types=filter_property_types,
             )

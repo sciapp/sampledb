@@ -878,7 +878,7 @@ class VersionedJSONSerializableObjectTables:
         ).first()
         if previous_object_subversion is None:
             return None
-        return Object(*previous_object_subversion)
+        return Object(*previous_object_subversion)  # type: ignore[call-arg]
 
     @_use_transaction
     def get_current_fed_object(

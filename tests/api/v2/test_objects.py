@@ -1130,6 +1130,7 @@ def test_get_objects_pagination(flask_server, auth, user, action):
 
 
 def test_get_objects_with_name_only(flask_server, auth, user):
+    flask.current_app.config["SERVER_NAME"] = "localhost"
     action = sampledb.logic.actions.create_action(
         action_type_id=sampledb.models.ActionType.SAMPLE_CREATION,
         schema={
@@ -1190,7 +1191,24 @@ def test_get_objects_with_name_only(flask_server, auth, user):
             "referencing_objects": None,
         }
     ]
-
+    r = requests.get(flask_server.base_url + 'api/v2/objects/?name_only=yes&name_only=no', auth=auth, allow_redirects=False)
+    assert r.status_code == 400
+    assert r.json() == {
+        "type": "http://localhost/api/v2/errors/QueryValidationFailed",
+        "title": "Failed to validate URL query parameters.",
+        "status": 400,
+        "detail": "Expected a boolean or string containing such as \"true\" or \"false\" (name_only)",
+        "errors": [
+            {
+                "detail": "Expected a boolean or string containing such as \"true\" or \"false\"",
+                "query_parameter": "name_only",
+                "input": [
+                    "yes",
+                    "no",
+                ],
+            },
+        ],
+    }
 
 def test_create_object(flask_server, auth, user, action):
     flask.current_app.config["SERVER_NAME"] = "localhost"

@@ -317,7 +317,8 @@ def test_put_action(flask_server, auth):
         ('schema', {'title': 'Invalid Schema', 'type': 'object'}),
         ('description', {"en": "Example Description", "te": "Example Description"}),
         ('name', {"en": ""}),
-        ('name', {"en": "x" * 101})
+        ('name', {"en": "x" * 101}),
+        ('name', {})
     ]:
         r = requests.put(flask_server.base_url + 'api/v2/actions/{}'.format(action.id), auth=auth, json={**action_data, key: value})
         assert r.status_code == 400, f"got status code {r.status_code} for: {key} -> {value}"

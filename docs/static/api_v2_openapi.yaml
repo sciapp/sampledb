@@ -477,6 +477,55 @@ components:
       - href
       title: ErrorTypeModel
       type: object
+    FederationFileModel:
+      properties:
+        component_uuid:
+          description: the UUID of the component the file was shared from
+          examples:
+          - f3f9b1d9-9d72-4a27-ab42-e990af104406
+          title: Component Uuid
+          type: string
+        fed_id:
+          description: the federated ID of the file
+          examples:
+          - 1
+          title: Fed Id
+          type: integer
+        file_id:
+          description: the ID of the file
+          examples:
+          - 1
+          title: File Id
+          type: integer
+        object_id:
+          description: the ID of the object the file belongs to
+          examples:
+          - 1
+          title: Object Id
+          type: integer
+        original_file_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: the name of the file
+          examples:
+          - example.txt
+          title: Original File Name
+        storage:
+          description: the storage type for the file
+          examples:
+          - federation
+          title: Storage
+          type: string
+      required:
+      - object_id
+      - file_id
+      - storage
+      - fed_id
+      - component_uuid
+      title: FederationFileModel
+      type: object
     FoundResponseModel:
       properties:
         location:
@@ -1348,16 +1397,15 @@ components:
       - input
       title: PathErrorDetailModel
       type: object
-    Permissions:
+    PermissionValue:
       enum:
-      - 0
-      - 1
-      - 2
-      - 3
-      title: Permissions
-      type: integer
+      - none
+      - read
+      - write
+      - grant
+      type: string
     PermissionsModel:
-      $ref: '#/components/schemas/Permissions'
+      $ref: '#/components/schemas/PermissionValue'
     ProjectId:
       type: integer
     ProjectMemberGroupRefModel:
@@ -1804,7 +1852,6 @@ components:
           examples:
           - example.txt
         preview_image_mime_type:
-          default: ''
           description: the MIME type for the file preview image
           examples:
           - image/png
@@ -1822,6 +1869,7 @@ components:
       - original_file_name
       - base64_content
       - base64_preview_image
+      - preview_image_mime_type
       title: _DatabaseFileWithPreview
       type: object
     _FileAttachment:
@@ -5196,6 +5244,7 @@ paths:
                   - $ref: '#/components/schemas/DatabaseFileModel'
                   - $ref: '#/components/schemas/UrlFileModel'
                   - $ref: '#/components/schemas/LocalReferenceFileModel'
+                  - $ref: '#/components/schemas/FederationFileModel'
                 type: array
           description: 'OK: Request fulfilled, document follows'
         '400':
@@ -5322,6 +5371,7 @@ paths:
                 - $ref: '#/components/schemas/DatabaseFileModel'
                 - $ref: '#/components/schemas/UrlFileModel'
                 - $ref: '#/components/schemas/LocalReferenceFileModel'
+                - $ref: '#/components/schemas/FederationFileModel'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -5747,7 +5797,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -5788,14 +5838,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Permissions'
+              $ref: '#/components/schemas/PermissionValue'
         required: true
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -5839,7 +5889,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -5879,14 +5929,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Permissions'
+              $ref: '#/components/schemas/PermissionValue'
         required: true
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -6013,7 +6063,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -6066,19 +6116,18 @@ paths:
           application/json:
             schema:
               enum:
-              - 0
-              - 1
-              - 2
-              - 3
-              title: Permissions
-              type: integer
+              - none
+              - read
+              - write
+              - grant
+              type: string
         required: true
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -6176,7 +6225,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -6228,19 +6277,18 @@ paths:
           application/json:
             schema:
               enum:
-              - 0
-              - 1
-              - 2
-              - 3
-              title: Permissions
-              type: integer
+              - none
+              - read
+              - write
+              - grant
+              type: string
         required: true
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -6538,7 +6586,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:
@@ -6591,19 +6639,18 @@ paths:
           application/json:
             schema:
               enum:
-              - 0
-              - 1
-              - 2
-              - 3
-              title: Permissions
-              type: integer
+              - none
+              - read
+              - write
+              - grant
+              type: string
         required: true
       responses:
         '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Permissions'
+                $ref: '#/components/schemas/PermissionValue'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:

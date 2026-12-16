@@ -5,7 +5,7 @@ from http import HTTPStatus
 
 import flask
 import pytz
-from pydantic import BaseModel, Strict, model_validator, Field
+from pydantic import BaseModel, Strict, model_validator, Field, AfterValidator
 from pydantic_core import PydanticCustomError
 
 from .authentication import multi_auth, object_permissions_required
@@ -216,7 +216,10 @@ class Location(Resource):
 
     class RequestBodyModel(ModelWithDefaultsFromValidationInfo, _ParentLocationMixin):
         location_id: typing.Annotated[int, Strict(), populate_missing_or_expect_from_validation_info(lambda i: i.context.location.id)] = Field(description="the ID for the location to update, must match the location_id path parameter", examples=[1])
-        name: dict[LanguageCode, str] = Field(description="the name for the location to update", examples=[{"en": "Example Location"}])
+        name: typing.Annotated[
+            dict[LanguageCode, str],
+            AfterValidator(_has_english),
+        ] = Field(description="the name for the location to update", examples=[{"en": "Example Location"}])
         description: dict[LanguageCode, str] = Field(description="the description for the location to update", examples=[{"en": "This is an example location"}])
         parent_location_id: typing.Annotated[int | None, Strict()] = Field(description="the ID of the parent location for the location to update", examples=[1])
         type_id: typing.Annotated[int, Strict()] = Field(description="the location type ID for the location to create", examples=[-99])
@@ -226,6 +229,12 @@ class Location(Resource):
         @cached_property
         def type(self) -> locations.LocationType:
             return _get_location_type(self.type_id)
+
+        @staticmethod
+        def _has_english(value: dict[str, str]) -> dict[str, str]:
+            if "en" in value:
+                return value
+            raise PydanticCustomError("location_parsing", "name must have an english translation")
 
     @multi_auth.login_required
     @method()
@@ -297,7 +306,10 @@ class Location(Resource):
 
 class Locations(Resource):
     class RequestBodyModel(_ParentLocationMixin, BaseModel):
-        name: dict[LanguageCode, str] = Field(description="the name for the location to create", examples=[{"en": "Example Location"}])
+        name: typing.Annotated[
+            dict[LanguageCode, str],
+            AfterValidator(_has_english),
+        ] = Field(description="the name for the location to create", examples=[{"en": "Example Location"}])
         description: dict[LanguageCode, str] = Field({"en": ""}, description="the description for the location to create", examples=[{"en": "This is an example location"}])
         parent_location_id: typing.Annotated[int | None, Strict()] = Field(None, description="the ID of the parent location for the location to create", examples=[1])
         type_id: OptionalNotNone[typing.Annotated[int, Strict()]] = Field(None, description="the location type ID for the location to create", examples=[-99])
@@ -305,6 +317,12 @@ class Locations(Resource):
         @cached_property
         def type(self) -> locations.LocationType | None:
             return _get_location_type(self.type_id)
+
+        @staticmethod
+        def _has_english(value: dict[str, str]) -> dict[str, str]:
+            if "en" in value:
+                return value
+            raise PydanticCustomError("location_parsing", "name must have an english translation")
 
     @multi_auth.login_required
     @method()

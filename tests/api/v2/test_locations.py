@@ -876,6 +876,27 @@ def test_create_location(flask_server, auth, user):
     }
     assert len(sampledb.logic.locations.get_locations()) == 4
 
+    r = requests.post(flask_server.base_url + 'api/v2/locations/', auth=auth, json={
+        'name': {},
+        'description': {"en": "This is an example action."},
+        'type_id': location_type.id,
+    })
+    assert r.status_code == 400
+    assert r.json() == {
+        "detail": "name must have an english translation (name)",
+        "errors": [
+            {
+                "detail": "name must have an english translation",
+                "json_pointer": "/name",
+                "input": {},
+            },
+        ],
+        "status": 400,
+        "title": "Failed to validate request body data.",
+        "type": "http://localhost/api/v2/errors/RequestBodyValidationFailed",
+    }
+    assert len(sampledb.logic.locations.get_locations()) == 4
+
 
 def test_update_location(flask_server, auth, user):
     flask.current_app.config["SERVER_NAME"] = "localhost"

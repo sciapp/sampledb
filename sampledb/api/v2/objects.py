@@ -21,11 +21,10 @@ from ...logic.object_search import generate_filter_func, wrap_filter_func
 from ...logic.objects import create_object, get_object, update_object
 from ...logic.schemas.data_diffs import apply_diff, calculate_diff
 from ...models import Permissions
-from ...utils import text_to_bool
 from ..utils import Resource
 from .actions import ActionModel
 from .users import UserModel
-from .utils.validation import ModelWithDefaultsFromValidationInfo, OptionalNotNone, populate_missing_or_expect_from_validation_info, generate_example, UTCDatetime
+from .utils.validation import ModelWithDefaultsFromValidationInfo, OptionalNotNone, populate_missing_or_expect_from_validation_info, generate_example, UTCDatetime, text_to_bool_validator
 from .utils.responses import CreatedResponseModel, FoundResponseModel, ErrorDetailsModel, RequestBodyErrorDetailModel, PaginationQueryModel, PaginatedSequence
 from .utils.openapi import method
 
@@ -350,6 +349,8 @@ class ObjectVersions(Resource):
         @field_validator("action_schema", mode="after")
         @classmethod
         def check_action_and_schema(cls, value: dict[str, typing.Any] | None, info: ValidationInfo[ObjectVersions.ValidationContext]) -> dict[str, typing.Any] | None:
+            if "action_id" not in info.data:
+                return None
             try:
                 action = get_action(action_id=info.data["action_id"])
             except errors.ActionDoesNotExistError:
@@ -458,7 +459,9 @@ def _action_exists(value: int) -> int:
     return value
 
 
-def _action_type_id(value: str) -> int:
+def _action_type_id(value: typing.Any) -> int:
+    if type(value) not in (str, int):
+        raise PydanticCustomError("no_such_action_type", "Input should be a valid integer or one of 'sample', 'measurement' or 'simulation'")
     try:
         action_type_id = int(value)
     except ValueError:
@@ -475,6 +478,21 @@ def _action_type_id(value: str) -> int:
     except errors.ActionTypeDoesNotExistError:
         raise PydanticCustomError("no_such_action_type", "Action type should exist")
     return action_type_id
+
+
+def _object_ids(value: typing.Any) -> list[int]:
+    object_ids = []
+    for s in (value if isinstance(value, list) else [value]):
+        if type(s) is str:
+            object_ids.extend([
+                int(ss)
+                for ss in s.split(",")
+            ])
+        elif type(s) is int:
+            object_ids.append(s)
+        else:
+            raise PydanticCustomError("object_ids_parsing", "Input should be a valid integer or a string containing comma-separated integers")
+    return object_ids
 
 
 def _int_in_range(value: str, lo: int, hi: int) -> int | None:
@@ -545,13 +563,13 @@ class Objects(Resource):
         ] = Field(None, description="the ID of an existing action type — filter for objects created with actions of this type", examples=[1])
         object_ids: typing.Annotated[
             list[int],
-            BeforeValidator(lambda value: [int(ss) for s in (value if isinstance(value, list) else [value]) for ss in s.split(",")]),
+            BeforeValidator(_object_ids),
         ] | None = Field(None, description="a list of objects IDs  — filter for objects created with any of these IDs", examples=[[1, 2, 3]])
         related_user_id: int | None = Field(None, description="the ID of an existing user — filter for objects related to this user", examples=[1])
-        name_only: typing.Annotated[bool, BeforeValidator(text_to_bool)] = Field(False, description="whether to reduce data and schema to the object name", examples=[False])
+        name_only: typing.Annotated[bool, BeforeValidator(text_to_bool_validator)] = Field(False, description="whether to reduce data and schema to the object name", examples=[False])
         query_string: typing.Annotated[str | None, Field(alias="q")] = Field(None, description="a query string for the object search", examples=["name == \"Object-1\""])
-        use_advanced_search: typing.Annotated[bool, BeforeValidator(text_to_bool)] = Field(True, description="whether to use the advanced search when also using `q`", examples=[True])
-        get_referencing_objects: typing.Annotated[bool, BeforeValidator(text_to_bool)] = Field(False, description="whether to include referencing objects in the response", examples=[False])
+        use_advanced_search: typing.Annotated[bool, BeforeValidator(text_to_bool_validator)] = Field(True, description="whether to use the advanced search when also using `q`", examples=[True])
+        get_referencing_objects: typing.Annotated[bool, BeforeValidator(text_to_bool_validator)] = Field(False, description="whether to include referencing objects in the response", examples=[False])
 
     @multi_auth.login_required
     @method()

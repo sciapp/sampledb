@@ -8,7 +8,7 @@ import flask
 from pydantic import AfterValidator, BaseModel, Field, Strict, Tag, field_validator, ValidationInfo, Discriminator
 from pydantic_core import PydanticCustomError
 
-from ...logic import errors
+from ...logic import errors, components
 from ...logic.actions import get_action
 from ...logic.files import (DEFAULT_HASH_ALGORITHM, SUPPORTED_HASH_ALGORITHMS,
                             File, create_database_file,
@@ -74,7 +74,7 @@ class _DatabaseFile(_BaseFile):
     def check_hash_info(cls, value: _Hash, info: ValidationInfo) -> _Hash:
         expected_info = File.HashInfo.from_binary_data(
             algorithm=value.algorithm,
-            binary_data=info.data.get('content', ''),
+            binary_data=info.data.get('content', b''),
         )
         if expected_info is None:
             raise PydanticCustomError(
@@ -107,7 +107,7 @@ class _DatabaseFileWithPreview(_DatabaseFile):
                 {"allowed": i.context.supported_mime_types},
             ),
         ),
-    ] = Field("", description="the MIME type for the file preview image", examples=["image/png"])
+    ] = Field(description="the MIME type for the file preview image", examples=["image/png"])
 
 
 class _LocalReferenceFile(_BaseFile):
@@ -198,14 +198,38 @@ class LocalReferenceFileModel(BaseModel):
         )
 
 
-def file_model_from_file(file_info: File, include_content: bool = True) -> DatabaseFileModel | UrlFileModel | LocalReferenceFileModel:
+class FederationFileModel(BaseModel):
+    object_id: int = Field(description="the ID of the object the file belongs to", examples=[1])
+    file_id: int = Field(description="the ID of the file", examples=[1])
+    storage: str = Field(description="the storage type for the file", examples=["federation"])
+    original_file_name: str | None = Field(None, description="the name of the file", examples=["example.txt"])
+    fed_id: int = Field(description="the federated ID of the file", examples=[1])
+    component_uuid: str = Field(description="the UUID of the component the file was shared from", examples=["f3f9b1d9-9d72-4a27-ab42-e990af104406"])
+
+    @classmethod
+    def from_file(cls, file_info: File) -> typing.Self:
+        assert file_info.storage == 'federation' and file_info.component_id is not None and file_info.fed_id is not None
+        component = components.get_component(component_id=file_info.component_id)
+        return cls(
+            object_id=file_info.object_id,
+            file_id=file_info.id,
+            storage=file_info.storage,
+            original_file_name=file_info.original_file_name,
+            fed_id=file_info.fed_id,
+            component_uuid=component.uuid,
+        )
+
+
+def file_model_from_file(file_info: File, include_content: bool = True) -> DatabaseFileModel | UrlFileModel | LocalReferenceFileModel | FederationFileModel:
     if file_info.storage == 'database':
         return DatabaseFileModel.from_file(file_info, include_content=include_content)
     if file_info.storage == 'url':
         return UrlFileModel.from_file(file_info)
     if file_info.storage == 'local_reference':
         return LocalReferenceFileModel.from_file(file_info)
-    assert False
+    if file_info.storage == 'federation':
+        return FederationFileModel.from_file(file_info)
+    assert False, file_info.storage
 
 
 class ObjectFileNotFoundModel(ErrorDetailsModel):
@@ -235,7 +259,7 @@ class ObjectFile(Resource):
 
     @object_permissions_required(Permissions.READ)
     @method()
-    def get(self, path: PathModel) -> ReturnValue[DatabaseFileModel | UrlFileModel | LocalReferenceFileModel] | ObjectFileNotFoundModel | ObjectFileHiddenModel:
+    def get(self, path: PathModel) -> ReturnValue[DatabaseFileModel | UrlFileModel | LocalReferenceFileModel | FederationFileModel] | ObjectFileNotFoundModel | ObjectFileHiddenModel:
         """
         Get an object file.
         """
@@ -331,7 +355,7 @@ class ObjectFiles(Resource):
 
     @object_permissions_required(Permissions.READ)
     @method()
-    def get(self, path: PathModel) -> ReturnValue[list[DatabaseFileModel | UrlFileModel | LocalReferenceFileModel]]:
+    def get(self, path: PathModel) -> ReturnValue[list[DatabaseFileModel | UrlFileModel | LocalReferenceFileModel | FederationFileModel]]:
         """
         List all files for an object.
         """

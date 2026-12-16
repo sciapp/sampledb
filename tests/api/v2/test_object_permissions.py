@@ -842,6 +842,27 @@ def test_set_object_permissions(flask_server, auth, user, other_user, object_id)
         "type": "http://localhost/api/v2/errors/AnonymousUsersDisabled"
     }
 
+    request_json = {
+        "users": {
+            "invalid": "invalid",
+        },
+    }
+    r = requests.put(flask_server.base_url + 'api/v2/objects/{}/permissions/'.format(object_id), json=request_json, auth=auth)
+    assert r.status_code == 400
+    assert r.json() == {
+        'type': 'http://localhost/api/v2/errors/RequestBodyValidationFailed',
+        'title': 'Failed to validate request body data.',
+        'status': 400,
+        'detail': 'Input should be a valid integer, unable to parse string as an integer (users.invalid.[key])',
+        'errors': [
+            {
+                'detail': 'Input should be a valid integer, unable to parse string as an integer',
+                'json_pointer': '/users/invalid/[key]',
+                'input': 'invalid',
+            }
+        ]
+    }
+
 
 def test_copy_object_permissions(flask_server, auth, user, other_user, object_id, action):
     data = {

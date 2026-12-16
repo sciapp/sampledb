@@ -1,10 +1,12 @@
 import base64
+import datetime
 import hashlib
 import io
 
 import flask
 import requests
 import pytest
+import uuid
 from PIL import Image
 
 import sampledb
@@ -767,4 +769,32 @@ def test_get_local_reference_file(flask_server, object, auth, user, tmpdir):
         'filepath': '/example/example.txt',
         'hash': None,
         'valid': True,
+    }
+
+
+def test_get_federation_file(flask_server, object, auth, user):
+    component = sampledb.logic.components.add_component(
+        uuid=str(uuid.uuid4())
+    )
+    sampledb.logic.files.create_fed_file(
+        object_id=object.id,
+        user_id=user.id,
+        data={
+            'storage': 'federation',
+            'original_file_name': 'example.txt',
+        },
+        save_content=None,
+        utc_datetime=datetime.datetime.now(datetime.timezone.utc),
+        fed_id=1,
+        component_id=component.id
+    )
+    r = requests.get(flask_server.base_url + 'api/v2/objects/{}/files/0'.format(object.object_id), auth=auth, allow_redirects=False)
+    assert r.status_code == 200
+    assert r.json() == {
+        'object_id': object.id,
+        'file_id': 0,
+        'storage': 'federation',
+        'fed_id': 1,
+        'component_uuid': component.uuid,
+        'original_file_name': 'example.txt',
     }

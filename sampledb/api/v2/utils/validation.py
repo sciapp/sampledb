@@ -12,6 +12,7 @@ from pydantic_core import ErrorDetails, PydanticCustomError
 from ....logic import errors, users, languages
 from ....logic.utils import parse_url
 from ....models import Permissions
+from ....utils import text_to_bool
 
 
 class _ErrorDict(typing.TypedDict):
@@ -30,6 +31,14 @@ def generate_example(model: type[BaseModel]) -> dict[str, typing.Any]:
 
 
 def _error_details_to_returned_error(error_details: list[ErrorDetails], idx: int = 0, /) -> _ValidationError:
+    if any(len(e["loc"]) > idx for e in error_details):
+        error_details = [
+            e
+            for e in error_details
+            if len(e["loc"]) > idx
+        ]
+    elif len(error_details) > 1:
+        error_details = [error_details[0]]
     match error_details:
         case [{"type": type_, "loc": loc, "msg": msg, "input": input_}] if len(loc) == idx:
             if type_ == "missing":
@@ -236,6 +245,8 @@ def _user_exists(value: int) -> int:
 
 type UserId = typing.Annotated[int, AfterValidator(_user_exists)]
 
+type PermissionValue = typing.Literal["none", "read", "write", "grant"]
+
 
 def _permissions_validator(value: typing.Any) -> Permissions:
     if isinstance(value, Permissions):
@@ -246,11 +257,21 @@ def _permissions_validator(value: typing.Any) -> Permissions:
     raise PydanticCustomError("enum", "Input should be 'none', 'read', 'write' or 'grant'")
 
 
-def _permissions_serializer(permissions: Permissions, handler: SerializerFunctionWrapHandler) -> str:
-    return permissions.name.lower()
+def _permissions_serializer(permissions: Permissions, handler: SerializerFunctionWrapHandler) -> PermissionValue:
+    return typing.cast(PermissionValue, permissions.name.lower())
 
 
-type PermissionsModel = typing.Annotated[Permissions, BeforeValidator(_permissions_validator), WrapSerializer(_permissions_serializer)]
+type PermissionsModel = typing.Annotated[
+    Permissions,
+    BeforeValidator(
+        _permissions_validator,
+        json_schema_input_type=PermissionValue
+    ),
+    WrapSerializer(
+        _permissions_serializer,
+        return_type=PermissionValue
+    )
+]
 
 
 def _is_valid_language_code_for_input(value: str) -> str:
@@ -277,3 +298,11 @@ def _convert_datetime_to_utc(value: datetime.datetime) -> datetime.datetime:
 
 
 type UTCDatetime = typing.Annotated[AwareDatetime, AfterValidator(_convert_datetime_to_utc)]
+
+
+def text_to_bool_validator(value: typing.Any) -> bool:
+    if type(value) is bool:
+        return value
+    if type(value) is str:
+        return text_to_bool(value)
+    raise PydanticCustomError("unexpected", "Expected a boolean or string containing such as \"true\" or \"false\"")
