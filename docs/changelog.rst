@@ -24,6 +24,7 @@ Currently in development.
 - Minor fixes and improvements
 - Added import of eln previews
 - Added batch name preview
+- Added write access for shared objects
 
 
 Version 0.33.3
