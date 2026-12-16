@@ -748,3 +748,23 @@ def test_create_local_reference_file_without_permissions(flask_server, object, a
     }
     files = sampledb.logic.files.get_files_for_object(object.id)
     assert len(files) == 0
+
+def test_get_local_reference_file(flask_server, object, auth, user, tmpdir):
+    flask_server.app.config['DOWNLOAD_SERVICE_WHITELIST'] = {
+        '/': [user.id]
+    }
+    sampledb.logic.files.create_local_file_reference(
+        object_id=object.id,
+        user_id=user.id,
+        filepath='/example/example.txt',
+    )
+    r = requests.get(flask_server.base_url + 'api/v2/objects/{}/files/0'.format(object.object_id), auth=auth, allow_redirects=False)
+    assert r.status_code == 200
+    assert r.json() == {
+        'object_id': object.id,
+        'file_id': 0,
+        'storage': 'local_reference',
+        'filepath': '/example/example.txt',
+        'hash': None,
+        'valid': True,
+    }

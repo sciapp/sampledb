@@ -834,6 +834,57 @@ components:
       type: object
     LanguageCode:
       type: string
+    LocalReferenceFileModel:
+      properties:
+        file_id:
+          description: the ID of the file
+          examples:
+          - 1
+          title: File Id
+          type: integer
+        filepath:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: the path of the file, if the file is valid
+          examples:
+          - /example/example.txt
+          title: Filepath
+        hash:
+          anyOf:
+          - $ref: '#/components/schemas/HashInfoModel'
+          - type: 'null'
+          default: null
+          description: optional hash information for the file
+          examples:
+          - algorithm: sha512
+            hexdigest: ee26b0dd4af7e749aa1a8ee3c10ae9923f618980772e473f8819a5d4940e0db27ac185f8a0e1d5f84f88bc887fd67b143732c304cc5fa9ad8e6f57f50028a8ff
+        object_id:
+          description: the ID of the object the file belongs to
+          examples:
+          - 1
+          title: Object Id
+          type: integer
+        storage:
+          description: the storage type for the file
+          examples:
+          - local_reference
+          title: Storage
+          type: string
+        valid:
+          description: whether the file was validated against the whitelist
+          examples:
+          - true
+          title: Valid
+          type: boolean
+      required:
+      - object_id
+      - file_id
+      - storage
+      - filepath
+      - valid
+      title: LocalReferenceFileModel
+      type: object
     LocationModel:
       properties:
         description:
@@ -5144,6 +5195,7 @@ paths:
                   anyOf:
                   - $ref: '#/components/schemas/DatabaseFileModel'
                   - $ref: '#/components/schemas/UrlFileModel'
+                  - $ref: '#/components/schemas/LocalReferenceFileModel'
                 type: array
           description: 'OK: Request fulfilled, document follows'
         '400':
@@ -5269,6 +5321,7 @@ paths:
                 anyOf:
                 - $ref: '#/components/schemas/DatabaseFileModel'
                 - $ref: '#/components/schemas/UrlFileModel'
+                - $ref: '#/components/schemas/LocalReferenceFileModel'
           description: 'OK: Request fulfilled, document follows'
         '400':
           content:

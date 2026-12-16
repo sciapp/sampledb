@@ -173,15 +173,38 @@ class UrlFileModel(BaseModel):
             object_id=file_info.object_id,
             file_id=file_info.id,
             storage=file_info.storage,
-            url=file_info.url if file_info.storage == 'url' else None
+            url=file_info.url
         )
 
 
-def file_model_from_file(file_info: File, include_content: bool = True) -> DatabaseFileModel | UrlFileModel:
+class LocalReferenceFileModel(BaseModel):
+    object_id: int = Field(description="the ID of the object the file belongs to", examples=[1])
+    file_id: int = Field(description="the ID of the file", examples=[1])
+    storage: str = Field(description="the storage type for the file", examples=["local_reference"])
+    filepath: str | None = Field(description="the path of the file, if the file is valid", examples=["/example/example.txt"])
+    hash: DatabaseFileModel.HashInfoModel | None = Field(None, description="optional hash information for the file", examples=[generate_example(DatabaseFileModel.HashInfoModel)])
+    valid: bool = Field(description="whether the file was validated against the whitelist", examples=[True])
+
+    @classmethod
+    def from_file(cls, file_info: File) -> typing.Self:
+        assert file_info.storage == 'local_reference'
+        return cls(
+            object_id=file_info.object_id,
+            file_id=file_info.id,
+            storage=file_info.storage,
+            filepath=file_info.filepath if file_info.data and file_info.data.get('valid') else None,
+            valid=bool(file_info.data.get('valid')) if file_info.data else False,
+            hash=file_info.data.get('hash') if file_info.data else None,
+        )
+
+
+def file_model_from_file(file_info: File, include_content: bool = True) -> DatabaseFileModel | UrlFileModel | LocalReferenceFileModel:
     if file_info.storage == 'database':
         return DatabaseFileModel.from_file(file_info, include_content=include_content)
     if file_info.storage == 'url':
         return UrlFileModel.from_file(file_info)
+    if file_info.storage == 'local_reference':
+        return LocalReferenceFileModel.from_file(file_info)
     assert False
 
 
@@ -212,7 +235,7 @@ class ObjectFile(Resource):
 
     @object_permissions_required(Permissions.READ)
     @method()
-    def get(self, path: PathModel) -> ReturnValue[DatabaseFileModel | UrlFileModel] | ObjectFileNotFoundModel | ObjectFileHiddenModel:
+    def get(self, path: PathModel) -> ReturnValue[DatabaseFileModel | UrlFileModel | LocalReferenceFileModel] | ObjectFileNotFoundModel | ObjectFileHiddenModel:
         """
         Get an object file.
         """
@@ -308,7 +331,7 @@ class ObjectFiles(Resource):
 
     @object_permissions_required(Permissions.READ)
     @method()
-    def get(self, path: PathModel) -> ReturnValue[list[DatabaseFileModel | UrlFileModel]]:
+    def get(self, path: PathModel) -> ReturnValue[list[DatabaseFileModel | UrlFileModel | LocalReferenceFileModel]]:
         """
         List all files for an object.
         """
