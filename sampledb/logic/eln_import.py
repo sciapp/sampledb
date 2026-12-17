@@ -663,17 +663,17 @@ def _parse_person_ref(
     _eln_assert(isinstance(person_ref, dict), f"Invalid {node_name} reference or node")
     person_ref = typing.cast(typing.Dict[str, typing.Any], person_ref)
     if '@id' in person_ref and person_ref['@id'] in graph_nodes_by_id:
-        person_id = person_ref['@id']
+        person_id = typing.cast(str, person_ref['@id'])
         if graph_nodes_by_id[person_id] != person_ref:
             _eln_assert(list(person_ref.keys()) == ['@id'], f"Invalid {node_name} reference")
         person_node = graph_nodes_by_id[person_id]
     else:
         person_node = person_ref
         if '@id' in person_node:
-            person_id = person_node['@id']
+            person_id = typing.cast(str, person_node['@id'])
         else:
             _eln_assert('identifier' in person_node and isinstance(person_node['identifier'], str), f"Invalid {node_name} node")
-            person_id = person_node['identifier']
+            person_id = typing.cast(str, person_node['identifier'])
             person_node['@id'] = person_id
         if person_id in graph_nodes_by_id:
             pass

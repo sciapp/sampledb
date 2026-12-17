@@ -23,6 +23,7 @@ authors = [
     { name="Moritz Hannemann", email="m.hannemann@fz-juelich.de" },
     { name="Moritz Velde", email="m.velde@fz-juelich.de" },
     { name="Florian Bauer", email="fl.bauer@fz-juelich.de" },
+    { name="Gereon Vincenti", email="g.vincenti@fz-juelich.de" },
     { name="Dorothea Henkel" },
     { name="Du Kim Nguyen" },
     { name="Frederik Peters" },
@@ -30,7 +31,7 @@ authors = [
 ]
 description = "A sample and measurement metadata database"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 classifiers = [
     'Development Status :: 5 - Production/Stable',
     'Intended Audience :: Developers',
