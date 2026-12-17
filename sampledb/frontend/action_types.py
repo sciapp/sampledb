@@ -186,7 +186,7 @@ def show_action_type_form(type_id: typing.Optional[int]) -> FlaskResponseT:
             action_type_form.enable_project_link.data = action_type.enable_project_link
             action_type_form.enable_instrument_link.data = action_type.enable_instrument_link
             action_type_form.disable_create_objects.data = action_type.disable_create_objects
-            action_type_form.select_usable_in_action_types.data = [element.id for element in action_type.usable_in_action_types]
+            action_type_form.select_usable_in_action_types.data = list(action_type.usable_in_action_type_ids)
             action_type_form.is_template.data = action_type.is_template
             if action_type.scicat_export_type is None:
                 action_type_form.scicat_export_type.data = 'none'

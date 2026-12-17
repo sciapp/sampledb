@@ -716,7 +716,7 @@ def test_get_search_paths():
         enable_instrument_link=action_type.enable_instrument_link,
         disable_create_objects=action_type.disable_create_objects,
         is_template=action_type.is_template,
-        usable_in_action_type_ids=[other_action_type.id for other_action_type in action_type.usable_in_action_types],
+        usable_in_action_type_ids=list(action_type.usable_in_action_type_ids),
         scicat_export_type=action_type.scicat_export_type,
     )
     all_action_types = sampledb.logic.action_types.get_action_types()
